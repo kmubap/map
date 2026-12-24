@@ -20,7 +20,7 @@
     var rd=r.body.getReader(),ch=[],n=0;for(;;){var q=await rd.read();if(q.done)break;ch.push(q.value);n+=q.value.length;dl.p=Math.min(.97,n/(tot&&!enc?tot:630000))}
     dl.p=1;return JSON.parse(await new Blob(ch).text())})().catch(function(x){PKG[f]=null;throw x}))}
   load('peta.enc.json').catch(function(){});
-  var css=`html.gl body>*:not(#gate){visibility:hidden!important}
+  var css=`html.gl body>*:not(#gate){visibility:hidden!important}#gate{overflow:hidden}
 #gate{--gb:#0f1115;--gs:#1a1d22;--gi:#22262c;--gl:rgba(255,255,255,.14);--gh:#e5e7eb;--gm:#a5abb5;--ga:#3c83d6;--ge:#f87171;--gp:#2a2e35;--gw:#fff;position:fixed;inset:0;z-index:99999;display:grid;place-items:center;padding:24px;box-sizing:border-box;background:var(--gb);color:var(--gh);font-family:Geist,Roboto,system-ui,-apple-system,"Segoe UI",sans-serif;transition:opacity .45s ease,visibility .45s}
 #gate.li{--gb:#f6f7f8;--gs:#fff;--gi:#f3f4f6;--gl:#d1d5db;--gh:#1f232b;--gm:#4b5563;--ga:#1565c0;--ge:#b91c1c;--gp:#e5e7eb}
 #gate *{box-sizing:border-box}
@@ -69,7 +69,7 @@
 #gate .p-sk{animation:gsk 3.2s linear infinite}@keyframes gsk{to{transform:rotate(360deg)}}
 #gate .g-pr{display:flex;justify-content:space-between;gap:12px;margin-top:14px;font-size:14px;color:var(--gm)}
 #gate .g-pr b{color:var(--gh);font-weight:600;font-variant-numeric:tabular-nums}
-#gate.out{opacity:0;visibility:hidden;pointer-events:none;transition:opacity .8s ease .12s,visibility .95s}#gate .g-bx{transition:transform .95s cubic-bezier(.5,0,.75,.35),opacity .6s ease .15s}#gate.out .g-bx{transform:scale(5);opacity:0}#gate.out{overflow:hidden}
+#gate.out{opacity:0;visibility:hidden}
 @media(max-height:500px){#gate{padding:12px}#gate .g-lg{padding:8px 14px}#gate .g-lg img{height:44px}#gate h1{font-size:24px;margin-top:12px}#gate .g-st{height:140px;margin-top:12px}#gate form{display:grid;grid-template-columns:1fr 1fr;gap:0 10px;align-content:start}#gate .g-f,#gate .g-er{grid-column:1/-1}#gate .g-go,#gate .g-tm{margin-top:10px}}
 @media(prefers-reduced-motion:reduce){#gate,#gate *{animation:none!important;transition:none!important}}`;
   document.documentElement.classList.add('gl');
@@ -90,6 +90,38 @@
       '<path class="g-gr" d="M0 120.5H562"/>'+l('g-l g-w1',31)+l('g-l g-w2',27)+l('g-l g-w3',23)+l('g-l g-bo',21)+
       '<g mask="url(#gmk)">'+l('g-l g-a1',21)+l('g-l g-a2',16)+l('g-l g-a3',8)+'<path class="g-l g-f1" d="'+PTH+'" stroke-width="2.8" transform="translate(0 -4.5)"/><path class="g-l g-f2" d="'+PTH+'" stroke-width="2.2" transform="translate(0 4)"/></g>'+
       '<path class="g-l g-hl" d="'+PTH+'" stroke-width="2" transform="translate(0 -7.5)"/>'+j+house+wwtp+'</svg>'}
+  /* terbang menembus pipa: kamera masuk ke pipa di layar muat, melaju di dalamnya, keluar di peta (sama dengan SCM) */
+  function fly(g){
+    var de=document.documentElement,bd=document.body,W=innerWidth,H=innerHeight,dp=Math.min(1.5,devicePixelRatio||1),pp=g.querySelector('.g-pp').getBoundingClientRect(),k=pp.width/562;
+    var a=10.5*k,mx=pp.left+275*k,my=pp.top+103*k,DG=Math.hypot(W,H)*.56,LEN=.2,N=16,T1=720,T2=1250,li=g.classList.contains('li'),bx=g.querySelector('.g-bx'),t0=0,off=false;
+    var c=document.createElement('canvas');c.id='gate_fly';c.width=W*dp;c.height=H*dp;c.style.cssText='position:fixed;inset:0;width:100%;height:100%;z-index:100000;pointer-events:none';
+    de.appendChild(g);de.appendChild(c);var x=c.getContext('2d');x.scale(dp,dp);
+    var r0=bx.getBoundingClientRect();bx.style.transformOrigin=(mx-r0.left)+'px '+(my-r0.top)+'px';bx.style.willChange='transform,opacity';
+    bd.style.transformOrigin='50% '+(H/2)+'px';bd.style.willChange='scale';de.style.overflow='hidden';
+    var io=function(u){return u<.5?2*u*u:1-Math.pow(-2*u+2,2)/2},base=li?[188,197,208]:[96,106,119],bg=li?'246,247,248':'15,17,21';
+    function ring(r,cx,cy,sh){var q=function(v){return Math.round(Math.min(255,v*sh))};
+      x.fillStyle='rgb('+q(base[0])+','+q(base[1])+','+q(base[2])+')';x.beginPath();x.arc(cx,cy,r,0,7);x.fill();}
+    function frame(now){if(!t0)t0=now;var t=now-t0,u1=Math.min(1,t/T1),e1=u1*u1*(1.6-.6*u1),u2=Math.max(0,Math.min(1,(t-T1*.82)/T2)),e2=io(u2);
+      /* jarak kamera ke mulut pipa (dm) dan ke ujung pipa (de2); jari-jari tampak = a/jarak */
+      var rm=a*Math.pow(DG*1.25/a,e1),dm=a/rm,ex=LEN+dm;if(u2>0)ex=Math.min(ex,LEN*Math.pow((a/(DG*1.3))/LEN,e2));var re=a/ex,cam=1+LEN-ex;
+      var cx=mx+(W/2-mx)*e1,cy=my+(H/2-my)*e1,i,z,r;x.clearRect(0,0,W,H);
+      if(!off){var s=Math.min(rm/a,14);bx.style.transform='translate('+(cx-mx)+'px,'+(cy-my)+'px) scale('+s+')';if(rm>=DG){off=true;g.style.display='none'}}
+      x.save();if(rm<DG*1.2){x.beginPath();x.arc(cx,cy,rm,0,7);x.clip()}
+      ring(Math.min(rm,DG*1.3),cx,cy,.5);
+      for(i=0;i<=N*2;i++){z=1+LEN*i/(N*2);if(z<=cam+1e-4)continue;r=a/(z-cam);if(r>DG*2.2)continue;if(r<re)break;
+        ring(r,cx,cy,.52+.62*i/(N*2));if(i%4===0){x.strokeStyle='rgba(0,0,0,.38)';x.lineWidth=Math.max(.6,r*.022);x.beginPath();x.arc(cx,cy,r,0,7);x.stroke();x.strokeStyle='rgba(255,255,255,.16)';x.lineWidth=Math.max(.4,r*.008);x.beginPath();x.arc(cx,cy,r*.985,0,7);x.stroke()}}
+      /* permukaan air: bidang datar dari dekat sampai ujung pipa, dengan riak yang ikut mendekat */
+      var A0=.4,ro=Math.min(rm,DG*1.3),wg=x.createRadialGradient(cx,cy,re,cx,cy,Math.max(ro,re+1)),j;wg.addColorStop(0,'#7dbcf5');wg.addColorStop(.18,'#3f95e6');wg.addColorStop(1,'#154f93');
+      x.save();x.beginPath();x.moveTo(cx,cy);x.arc(cx,cy,ro,A0,Math.PI-A0);x.closePath();x.clip();x.fillStyle=wg;x.fillRect(cx-ro,cy,ro*2,ro+2);x.lineCap='round';
+      for(j=0;j<46;j++){z=1+LEN*((j*.6180339)%1);if(z<=cam+2e-4)continue;r=a/(z-cam);if(r<re||r>DG*3)continue;var yy=cy+r*Math.sin(A0),hw=r*Math.cos(A0),px=((j*.381966)%1)*2-1,ln=.1+.16*((j*.754877)%1);x.strokeStyle='rgba(214,235,255,'+(.2+.28*((j*.5698)%1))+')';x.lineWidth=Math.max(.6,r*.012);x.beginPath();x.moveTo(cx+hw*(px*.8-ln),yy);x.lineTo(cx+hw*(px*.8+ln),yy);x.stroke()}
+      x.restore();x.strokeStyle='rgba(220,238,255,.35)';x.lineWidth=1.5;x.beginPath();x.moveTo(cx+re*Math.cos(A0),cy+re*Math.sin(A0));x.lineTo(cx+ro*Math.cos(A0),cy+ro*Math.sin(A0));x.moveTo(cx-re*Math.cos(A0),cy+re*Math.sin(A0));x.lineTo(cx-ro*Math.cos(A0),cy+ro*Math.sin(A0));x.stroke();
+      x.globalCompositeOperation='destination-out';x.beginPath();x.arc(cx,cy,re,0,7);x.fill();x.globalCompositeOperation='source-over';
+      /* cahaya di ujung pipa, memudar menjadi dashboard */
+      var gl=off?Math.max(0,1-e2*2.2):1;if(gl>0){x.fillStyle='rgba('+(li?'255,255,255':'201,225,255')+','+gl+')';x.beginPath();x.arc(cx,cy,re+.6,0,7);x.fill()}
+      x.restore();
+      if(off)bd.style.scale=String(.9+.1*io(Math.min(1,u2*1.02)));
+      if(u2<1&&t<4000)requestAnimationFrame(frame);else{c.remove();g.remove();bd.style.scale=bd.style.willChange=bd.style.transformOrigin='';de.style.overflow='';window.dispatchEvent(new Event('gerbang:lewat'))}}
+    requestAnimationFrame(frame)}
   function show(){
     var g=document.createElement('div');g.id='gate';try{if(localStorage.getItem('c05_tema')==='terang')g.className='li'}catch(_){}
     g.innerHTML='<div class="g-bx"><div class="g-lg"><img src="img/logo_jo.png" width="147" height="64" alt="KMU-Abipraya Joint Operation"></div><h1>WEBGIS CWIS-05</h1><p class="g-sb" id="gate_s">Masukkan kode akses untuk membuka peta.</p><div class="g-st"><form autocomplete="off"><div class="g-f"><input type="password" id="gate_c" placeholder="Kode akses" aria-label="Kode akses" aria-describedby="gate_e" autofocus><button type="button" class="g-ey" aria-label="Tampilkan kode" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="2.8"/></svg></button></div><button type="submit" class="g-go">Buka</button><button type="button" class="g-tm">Masuk Tanpa Kode</button><div class="g-er" id="gate_e" role="alert"></div></form><div class="g-ld" role="progressbar" aria-label="Memuat peta" aria-valuemin="0" aria-valuemax="100">'+pipe()+'<div class="g-pr"><span id="gate_t">Membuka data</span><b id="gate_n">0%</b></div></div></div></div>';
@@ -106,7 +138,7 @@
         var v=(tgt-cur)*(rm?20:3.4);if(!rm)v=Math.min(v,.95);cur+=Math.max(v*dt,Math.min(tgt-cur,.12*dt));if(tgt-cur<.004)cur=tgt;
         W.setAttribute('stroke-dasharray',(1000*cur).toFixed(1)+' 2000');O.classList.toggle('on',cur>.97);var n=Math.round(cur*100);$('#gate_n').textContent=n+'%';L.setAttribute('aria-valuenow',n);
         $('#gate_t').textContent=cur>=1?'Selesai':cur>.42?'Menyiapkan peta':'Membuka data';
-        if(cur>=1){clearInterval(iv);setTimeout(function(){g.classList.add('out');window.dispatchEvent(new Event('gerbang:lewat'));setTimeout(function(){g.remove()},rm?0:980)},420)}},33)}
+        if(cur>=1){clearInterval(iv);setTimeout(function(){if(rm){g.classList.add('out');g.remove();window.dispatchEvent(new Event('gerbang:lewat'))}else fly(g)},260)}},33)}
     f.addEventListener('submit',async function(ev){ev.preventDefault();e.textContent='';f.classList.remove('no');
       if(!i.value){e.textContent='Isi kode akses dulu.';i.focus();return}
       bt.disabled=tm.disabled=true;var tk=setInterval(function(){bt.textContent=dl.p<1?'Mengunduh data '+Math.round(dl.p*100)+'%':'Memeriksa kode…'},120);bt.textContent=dl.p<1?'Mengunduh data…':'Memeriksa kode…';var msg='';
