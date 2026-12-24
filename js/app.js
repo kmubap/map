@@ -603,46 +603,65 @@ const jamFoto = f => new Date(f._t).toLocaleTimeString('en-GB', {timeZone: C.TZ,
 const namaFoto = f => [ymd(f._t), $('fNama').value.trim() || 'Tanpa-nama', $('fId').value.trim() || 'GPS', jamFoto(f)].join('_').replace(/[^\p{L}\p{N}_.-]+/gu, '-') + '.jpg';
 let smp = []; const PERANTI = matchMedia('(pointer:coarse)').matches ? 'Ponsel' : 'Perangkat';
 const fTampung = (f, blob) => { smp.push(new File([blob], namaFoto(f), {type: 'image/jpeg'})); f._tampung = true; };
-/* Lokasi di watermark: baris atas nama jalan, kelurahan, kecamatan, kota; baris bawah koordinat + titik (yang diisi petugas, atau manhole terdekat dalam radius kait).
-   Tanpa nama jalan, titiknya naik ke baris atas. */
+/* Lokasi di watermark: nama jalan, lalu kelurahan-kecamatan-kota, lalu koordinat dan titik (yang diisi petugas, atau manhole terdekat dalam radius kait). */
 function wmLokasi(q, gps, {jalan, wil}) {
   const nm = o => o.t === 'pipa' && o.dari && o.ke ? o.dari + ' – ' + o.ke : o.id;
   let t = q ? nm(q) : ''; if (!q && gps) { let r = null, best = C.RADIUS_KAIT_M; const g = L.latLng(gps.lat, gps.lng); byId.forEach(o => { if (o.t !== 'mh') return; const d = g.distanceTo(o.ll); if (d < best) { best = d; r = o; } }); if (r) t = 'Dekat ' + r.id; }
-  return jalan ? {lokasi: jalan + ', ' + wil, titik: t} : {lokasi: (t ? t + ', ' : '') + wil, titik: ''};
+  return {jalan, wil, titik: t};
 }
 /* Watermark: pita yang DITEMPEL di bawah foto (kanvas dipanjangkan), jadi tidak ada bagian foto yang tertutup.
-   Ukuran memakai satuan rancangan selebar 1672, lalu diskalakan ke lebar foto. Mengembalikan kanvas baru. */
+   Empat sel (lokasi, waktu, pekerjaan, kontributor) dalam dua baris. Teks TIDAK PERNAH dipotong: yang tidak muat turun ke baris berikutnya
+   dan tinggi pita mengikuti isinya. Ukuran memakai satuan rancangan; foto portrait memakai rancangan lebih sempit supaya hurufnya tetap terbaca. */
 function wmGambar(foto, wm) {
-  const W = 1672, k = foto.width / W, F = 'Geist,Arial,"Helvetica Neue",Roboto,sans-serif', KN = '#ffd200', PT = '#fff', c = document.createElement('canvas'), g = c.getContext('2d');
-  const fnt = (px, b) => b + ' ' + px + 'px ' + F;
-  const muat = (t, x, y, maxW, px, b, warna) => { let s = px; g.font = fnt(s, b); const w = g.measureText(t).width; if (w > maxW) { s = Math.max(px * .78, px * maxW / w); g.font = fnt(s, b); } while (g.measureText(t).width > maxW && t.length > 2) t = t.replace(/…$/, '').slice(0, -1).trimEnd() + '…'; g.fillStyle = warna; g.fillText(t, x, y); };
-  const bungkus = (t, maxW, n) => { const out = []; let s = ''; for (const w of t.split(/\s+/)) { const u = s ? s + ' ' + w : w; if (g.measureText(u).width > maxW && s) { out.push(s); s = w; } else s = u; } if (s) out.push(s); if (out.length > n) { out.length = n; out[n - 1] += ' …'; } return out; };
-  const XA = 404, LA = 660, XB = 1190, LB = 450;               // kolom teks kiri & kanan: posisi dan lebar
-  g.font = fnt(22, 500); const ket = wm.ket ? bungkus(wm.ket, LA - 30, 2) : [], H = 130 + ket.length * 26, Hp = Math.round(H * k);
+  const tegak = foto.height > foto.width, W = tegak ? 1340 : 1840, LG = tegak ? 236 : 296, k = foto.width / W;
+  const F = 'Geist,Arial,"Helvetica Neue",Roboto,sans-serif', KN = '#ffd200', PT = '#fff', c = document.createElement('canvas'), g = c.getContext('2d');
+  const fnt = (px, b) => b + ' ' + px + 'px ' + F, TEPI = 28, IK = 36, JI = 14, PAD = 15;
+  // kolom: ikon lalu teks; kolom kanan secukupnya untuk tanggal, sisanya untuk lokasi
+  const X0 = LG + 8 + TEPI, LB = tegak ? 330 : 420, XB = W - TEPI - LB, XBi = XB - IK - JI, GB = XBi - 24, XA = X0 + IK + JI, LA = GB - 24 - XA;
+  /* Memecah teks menurut lebar. Bila hanya lewat sedikit, huruf dikecilkan paling banyak 10% supaya tetap satu baris. */
+  const pecah = ([t, px, b, warna], maxW) => {
+    t = String(t || '').trim(); if (!t) return [];
+    g.font = fnt(px, b); const w0 = g.measureText(t).width; if (w0 > maxW && w0 * .9 <= maxW) { px = px * maxW / w0 * .998; g.font = fnt(px, b); }
+    const muat = x => g.measureText(x).width <= maxW, out = []; let s = '';
+    for (let w of t.split(/\s+/)) {
+      if (muat(s ? s + ' ' + w : w)) { s = s ? s + ' ' + w : w; continue; }
+      if (s) { out.push(s); s = ''; }
+      while (!muat(w)) { let n = w.length - 1; while (n > 1 && !muat(w.slice(0, n))) n--; out.push(w.slice(0, n)); w = w.slice(n); }
+      s = w;
+    }
+    if (s) out.push(s); return out.map(x => ({t: x, px, b, warna}));
+  };
+  const t = wm.t, tgl = t.toLocaleDateString('id-ID', {weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: C.TZ}), jam = t.toLocaleTimeString('id-ID', {hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone: C.TZ}).replace(/\./g, ':');
+  const arah = (v, p, n) => Math.abs(v).toFixed(6) + '° ' + (v < 0 ? n : p);
+  const koor = wm.gps ? arah(wm.gps.lat, 'N', 'S') + ', ' + arah(wm.gps.lng, 'E', 'W') + (wm.gps.acc ? ' (±' + wm.gps.acc + ' m)' : '') : 'Koordinat tidak tersedia';
+  // koordinat dan titik satu baris bila muat, kalau tidak titiknya di baris sendiri (tidak terpenggal di tengah)
+  g.font = fnt(21, 500); const gab = wm.titik ? koor + '  ·  ' + wm.titik : koor, sebaris = g.measureText(gab).width <= LA;
+  const sel = (L0, w) => L0.flatMap(x => pecah(x, w));
+  const lok = sel([[wm.jalan || wm.wil, 26, 700, PT], ...(wm.jalan ? [[wm.wil, 22, 500, PT]] : []), ...(sebaris ? [[gab, 21, 500, PT]] : [[koor, 21, 500, PT], [wm.titik, 21, 500, PT]])], LA);
+  const wkt = sel([[tgl, 26, 700, PT], [jam + ' WIB', 22, 500, PT]], LB);
+  const krj = sel([['Pekerjaan', 18, 600, KN], [wm.jenis || '-', 26, 700, PT], [wm.ket, 22, 500, PT]], LA);
+  const org = sel([['Kontributor', 18, 600, KN], [wm.nama || '-', 26, 700, PT]], LB);
+  const tinggi = L0 => L0.reduce((a, x) => a + Math.round(x.px * 1.2), 0), H1 = Math.max(tinggi(lok), tinggi(wkt), IK) + PAD * 2 - 4, H2 = Math.max(tinggi(krj), tinggi(org), IK) + PAD * 2 - 4, H = H1 + H2, Hp = Math.round(H * k);
   c.width = foto.width; c.height = foto.height + Hp;            // mengubah ukuran mengosongkan kanvas, jadi foto digambar sesudahnya
   g.drawImage(foto, 0, 0);
   g.save(); g.translate(0, foto.height); g.scale(k, Hp / H); g.textBaseline = 'alphabetic';
   g.fillStyle = '#001f6b'; g.fillRect(0, 0, W, H);
   // blok logo
-  g.fillStyle = '#fff'; g.fillRect(0, 0, 300, H); g.fillStyle = KN; g.fillRect(300, 0, 8, H);
-  if (WM_LOGO.naturalWidth) { const lh = 88, lw = lh * WM_LOGO.naturalWidth / WM_LOGO.naturalHeight; g.drawImage(WM_LOGO, (300 - lw) / 2, (H - lh) / 2, lw, lh); }
+  g.fillStyle = '#fff'; g.fillRect(0, 0, LG, H); g.fillStyle = KN; g.fillRect(LG, 0, 8, H);
+  if (WM_LOGO.naturalWidth) { const lw = LG - (tegak ? 36 : 56), lh = lw * WM_LOGO.naturalHeight / WM_LOGO.naturalWidth; g.drawImage(WM_LOGO, (LG - lw) / 2, (H - lh) / 2, lw, lh); }
   // garis pembagi
-  g.fillStyle = 'rgba(255,255,255,.3)'; g.fillRect(1098, 14, 2, H - 28); g.fillRect(340, 68, 724, 1.5); g.fillRect(1134, 68, 506, 1.5);
+  g.fillStyle = 'rgba(255,255,255,.3)'; g.fillRect(GB, 14, 2, H - 28); g.fillRect(X0, H1, GB - 24 - X0, 1.5); g.fillRect(XBi, H1, W - TEPI - XBi, 1.5);
   // ikon
   const ik = (d, x, y, s, isi) => { g.save(); g.translate(x, y); g.scale(s / 24, s / 24); const p = new Path2D(d); if (isi) { g.fillStyle = PT; g.fill(p, 'evenodd'); } else { g.strokeStyle = PT; g.lineWidth = 2.200; g.lineCap = g.lineJoin = 'round'; g.stroke(p); } g.restore(); };
-  ik('M12 1a8 8 0 0 0-8 8c0 5.6 8 14 8 14s8-8.4 8-14a8 8 0 0 0-8-8zM12 5.8a3.2 3.2 0 1 1 0 6.4a3.2 3.2 0 1 1 0-6.4z', 344, 15, 38, 1);
-  ik('M9.5 4.5h5v7h1.2V5.3A7.5 7.5 0 0 1 19.7 12v3H4.3v-3a7.5 7.5 0 0 1 4-6.700v6.200h1.200zM2.500 16.500h19v2.600h-19z', 344, 79, 38, 1);
-  ik('M7 1.800v4M17 1.800v4M3.500 4.500h17v16h-17zM3.500 9.500h17M8 13.500h.01M12 13.500h.01M16 13.500h.01M8 17h.01M12 17h.01M16 17h.01', 1137, 17, 34);
-  ik('M8 4.500h8l1.600 3H21a1.500 1.500 0 0 1 1.500 1.500v10a1.500 1.500 0 0 1-1.500 1.500H3A1.500 1.500 0 0 1 1.500 19V9A1.500 1.500 0 0 1 3 7.500h3.400zM12 9.200a4.600 4.600 0 1 0 0 9.200a4.600 4.600 0 1 0 0-9.200zM12 11.600a2.200 2.200 0 1 1 0 4.400a2.200 2.200 0 1 1 0-4.400z', 1136, 80, 36, 1);
+  const Y1 = PAD, Y2 = H1 + PAD;
+  ik('M12 1a8 8 0 0 0-8 8c0 5.6 8 14 8 14s8-8.4 8-14a8 8 0 0 0-8-8zM12 5.8a3.2 3.2 0 1 1 0 6.4a3.2 3.2 0 1 1 0-6.4z', X0, Y1 + 2, IK, 1);
+  ik('M9.5 4.5h5v7h1.2V5.3A7.5 7.5 0 0 1 19.7 12v3H4.3v-3a7.5 7.5 0 0 1 4-6.700v6.200h1.200zM2.500 16.500h19v2.600h-19z', X0, Y2 + 4, IK, 1);
+  ik('M7 1.800v4M17 1.800v4M3.500 4.500h17v16h-17zM3.500 9.500h17M8 13.500h.01M12 13.500h.01M16 13.500h.01M8 17h.01M12 17h.01M16 17h.01', XBi + 1, Y1 + 3, IK - 2);
+  ik('M8 4.500h8l1.600 3H21a1.500 1.500 0 0 1 1.500 1.500v10a1.500 1.500 0 0 1-1.500 1.500H3A1.500 1.500 0 0 1 1.500 19V9A1.500 1.500 0 0 1 3 7.500h3.400zM12 9.200a4.600 4.600 0 1 0 0 9.200a4.600 4.600 0 1 0 0-9.200zM12 11.600a2.200 2.200 0 1 1 0 4.400a2.200 2.200 0 1 1 0-4.400z', XBi, Y2 + 4, IK, 1);
   // teks
-  const t = wm.t, tgl = t.toLocaleDateString('id-ID', {weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: C.TZ}), jam = t.toLocaleTimeString('id-ID', {hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone: C.TZ}).replace(/\./g, ':');
-  const arah = (v, p, n) => Math.abs(v).toFixed(6) + '° ' + (v < 0 ? n : p);
-  muat(wm.lokasi, XA, 32, LA, 26, 700, PT);
-  muat((wm.gps ? arah(wm.gps.lat, 'N', 'S') + ', ' + arah(wm.gps.lng, 'E', 'W') + (wm.gps.acc ? ' (±' + wm.gps.acc + ' m)' : '') : 'Koordinat tidak tersedia') + (wm.titik ? ' · ' + wm.titik : ''), XA, 58, LA, 22, 500, PT);
-  muat(tgl, XB, 32, LB, 26, 700, PT); muat(jam + ' WIB', XB, 58, LB, 22, 500, PT);
-  muat('Pekerjaan', XA, 90, LA, 18, 600, KN); muat(wm.jenis || '-', XA, 115, LA, 26, 700, PT);
-  g.font = fnt(22, 500); g.fillStyle = PT; ket.forEach((s, i) => g.fillText(s, XA, 141 + i * 26));
-  muat('Kontributor', XB, 90, LB, 18, 600, KN); muat(wm.nama || '-', XB, 115, LB, 26, 700, PT);
+  const tulis = (L0, x, y) => L0.forEach(o => { const h = Math.round(o.px * 1.2); g.font = fnt(o.px, o.b); g.fillStyle = o.warna; g.fillText(o.t, x, y + h * .8); y += h; });
+  tulis(lok, XA, Y1); tulis(wkt, XB, Y1); tulis(krj, XA, Y2); tulis(org, XB, Y2);
+  if (window.WM_UJI) window.WM_UJI.push({LA, LB, H, W, sel: [lok, wkt, krj, org].map((L0, i) => L0.map(o => { g.font = fnt(o.px, o.b); return [o.t, g.measureText(o.t).width <= (i % 2 ? LB : LA) + .5]; }))});
   g.restore(); return c;
 }
 /* Data watermark menurut isian formulir saat ini (hanya foto dari tombol Ambil foto). */
