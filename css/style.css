@@ -400,3 +400,7 @@ details.sec>summary small{margin-left:auto;font-size:12px}
 .lg small{margin-left:auto;font-size:12px;font-variant-numeric:tabular-nums}
 .sw.pts{height:0!important;background:none!important;border-top:2px dashed;border-radius:0}
 .pnh{width:22px;height:11px;flex:none}
+
+/* Terbang masuk: jaringan dan foto muncul halus setelah peta tiba */
+.leaflet-pPipa-pane,.leaflet-pTitik-pane,.leaflet-pFoto-pane{transition:opacity .6s ease}
+.terbang .leaflet-pPipa-pane,.terbang .leaflet-pTitik-pane,.terbang .leaflet-pFoto-pane{opacity:0;transition:none}

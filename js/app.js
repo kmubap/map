@@ -104,17 +104,33 @@ const pipaColor = c => (c === '#ffffff' && BM[bmNow] && BM[bmNow].terang) ? '#5a
 function restylePipa() { G.arah.eachLayer(l => l.setStyle && l.setStyle({color: pipaColor('#ffffff')})); G.pipa.eachLayer(l => l.setStyle && l !== pipaSel && l.setStyle({color: pipaColor(l.feature.properties.layer)})); }
 const nearZoomR = () => map.getZoom() >= 18 ? 6 : map.getZoom() >= 16.5 ? 4.5 : 3;
 
+/* ---------- Terbang masuk ----------
+   Begitu halaman kode terlewati, peta terbang dari ketinggian menuju lokasi proyek. Jaringan pipa muncul setelah tiba,
+   karena kanvasnya buram bila diperbesar saat terbang. Dilewati bila perangkat meminta gerakan minimal. */
+let sudahTiba; const tiba = new Promise(r => { sudahTiba = r; });
+if (!window.GATE) sudahTiba();
+function terbangSiap() {
+  const lewati = matchMedia('(prefers-reduced-motion:reduce)').matches || location.hash === '#unggah', DUR = 3;
+  if (!lewati) { document.body.classList.add('terbang'); map.setView(C.PUSAT, C.ZOOM - 5, {animate: false}); }
+  addEventListener('gerbang:lewat', () => {
+    if (lewati) { sudahTiba(); return; }
+    let t = 0; const selesai = () => { clearTimeout(t); map.off('moveend', selesai); document.body.classList.remove('terbang'); sudahTiba(); };
+    map.invalidateSize({pan: false}); map.setView(C.PUSAT, C.ZOOM - 5, {animate: false});
+    map.flyTo(C.PUSAT, C.ZOOM, {duration: DUR}); map.on('moveend', selesai); t = setTimeout(selesai, DUR * 1000 + 600);
+  }, {once: true});
+}
+
 /* ---------- Data ---------- */
 const getJSON = name => window.DATA_INLINE && window.DATA_INLINE[name] ? Promise.resolve(window.DATA_INLINE[name]) : fetch('data/' + name + '.geojson', {cache: 'no-cache'}).then(r => { if (!r.ok) throw new Error(name); return r.json(); });
 
-(window.GATE || Promise.resolve(null)).then(d => { if (d) { if (d.tamu) modeTamu(); window.DATA_INLINE = d; C.FOTO_URL = d.foto_url || C.FOTO_URL; map.invalidateSize(); } return Promise.all(['pipa', 'manhole', 'sr_rencana'].map(n => getJSON(n).catch(() => ({type: 'FeatureCollection', features: []})))); }).then(([p, m, s]) => {
+(window.GATE || Promise.resolve(null)).then(d => { if (d) { if (d.tamu) modeTamu(); terbangSiap(); window.DATA_INLINE = d; C.FOTO_URL = d.foto_url || C.FOTO_URL; map.invalidateSize(); } return Promise.all(['pipa', 'manhole', 'sr_rencana'].map(n => getJSON(n).catch(() => ({type: 'FeatureCollection', features: []})))); }).then(([p, m, s]) => {
   /* KMZ mencampur pipa dengan panah arah aliran, garis batas zona, dan coretan detail; hanya 'pipa' yang dihitung sebagai pipa. */
   const jn = (...k) => ({type: 'FeatureCollection', features: p.features.filter(f => k.includes(f.properties.jenis || 'pipa'))});
   PIPA = jn('pipa'); GARIS = {arah: jn('aliran', 'detail'), batas: jn('batas')}; MH = m; SR = s;
   buildMh(); buildPipa(); buildSr(); buildLayers(); legend(); ringkas(); fillLists(); bmReady = true; window.__petaSiap = true;
   if (C.FOTO_URL) { loadFoto(); } else { $('bFoto').title = 'Fitur foto belum aktif (FOTO_URL kosong di js/config.js)'; }
   if (location.hash === '#unggah') openUp();
-  if (!LS('tour')) setTimeout(tourOpen, 600);
+  if (!LS('tour')) tiba.then(() => setTimeout(tourOpen, 500));
 });
 fetch('data/meta.json', {cache: 'no-cache'}).then(r => r.ok ? r.json() : null).then(j => { if (j && j.updated) $('upd').innerHTML = 'Data diperbarui <b>' + esc(dTxt(ymd(j.updated))) + '</b>'; }).catch(() => {});
 

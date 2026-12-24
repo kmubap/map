@@ -69,7 +69,7 @@
 #gate .p-sk{animation:gsk 3.2s linear infinite}@keyframes gsk{to{transform:rotate(360deg)}}
 #gate .g-pr{display:flex;justify-content:space-between;gap:12px;margin-top:14px;font-size:14px;color:var(--gm)}
 #gate .g-pr b{color:var(--gh);font-weight:600;font-variant-numeric:tabular-nums}
-#gate.out{opacity:0;visibility:hidden}
+#gate.out{opacity:0;visibility:hidden;pointer-events:none;transition:opacity .8s ease .12s,visibility .95s}#gate .g-bx{transition:transform .95s cubic-bezier(.5,0,.75,.35),opacity .6s ease .15s}#gate.out .g-bx{transform:scale(5);opacity:0}#gate.out{overflow:hidden}
 @media(max-height:500px){#gate{padding:12px}#gate .g-lg{padding:8px 14px}#gate .g-lg img{height:44px}#gate h1{font-size:24px;margin-top:12px}#gate .g-st{height:140px;margin-top:12px}#gate form{display:grid;grid-template-columns:1fr 1fr;gap:0 10px;align-content:start}#gate .g-f,#gate .g-er{grid-column:1/-1}#gate .g-go,#gate .g-tm{margin-top:10px}}
 @media(prefers-reduced-motion:reduce){#gate,#gate *{animation:none!important;transition:none!important}}`;
   document.documentElement.classList.add('gl');
@@ -106,7 +106,7 @@
         var v=(tgt-cur)*(rm?20:3.4);if(!rm)v=Math.min(v,.95);cur+=Math.max(v*dt,Math.min(tgt-cur,.12*dt));if(tgt-cur<.004)cur=tgt;
         W.setAttribute('stroke-dasharray',(1000*cur).toFixed(1)+' 2000');O.classList.toggle('on',cur>.97);var n=Math.round(cur*100);$('#gate_n').textContent=n+'%';L.setAttribute('aria-valuenow',n);
         $('#gate_t').textContent=cur>=1?'Selesai':cur>.42?'Menyiapkan peta':'Membuka data';
-        if(cur>=1){clearInterval(iv);setTimeout(function(){g.classList.add('out');setTimeout(function(){g.remove()},rm?0:480)},420)}},33)}
+        if(cur>=1){clearInterval(iv);setTimeout(function(){g.classList.add('out');window.dispatchEvent(new Event('gerbang:lewat'));setTimeout(function(){g.remove()},rm?0:980)},420)}},33)}
     f.addEventListener('submit',async function(ev){ev.preventDefault();e.textContent='';f.classList.remove('no');
       if(!i.value){e.textContent='Isi kode akses dulu.';i.focus();return}
       bt.disabled=tm.disabled=true;var tk=setInterval(function(){bt.textContent=dl.p<1?'Mengunduh data '+Math.round(dl.p*100)+'%':'Memeriksa kode…'},120);bt.textContent=dl.p<1?'Mengunduh data…':'Memeriksa kode…';var msg='';
