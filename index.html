@@ -11,9 +11,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="WEBGIS CWIS-05"><meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
-<link rel="stylesheet" href="css/style.css?v=20261225s">
+<link rel="stylesheet" href="css/style.css?v=20261225t">
 <script>try{if(localStorage.getItem('c05_tema')==='terang')document.documentElement.dataset.tema='terang'}catch(e){}</script>
-<script src="js/gerbang.js?v=20261225s"></script>
+<script src="js/gerbang.js?v=20261225t"></script>
 </head>
 <body>
 <header id="hd">
@@ -68,7 +68,7 @@
       <div id="legend"></div>
     </div>
 
-    <p class="foot sm">Data jaringan dari gambar kerja (KMZ) — posisi bersifat indikatif. Foto dokumentasi tersimpan di Google Drive proyek.</p>
+    <p class="foot sm">Data jaringan dari gambar kerja (KMZ) — posisi bersifat indikatif. Foto dokumentasi tersimpan di Google Drive proyek. Nama jalan di watermark: © kontributor OpenStreetMap.</p>
   </aside>
   <button id="bLipat" type="button" aria-controls="side"><svg class="s" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.500 6l-6 6 6 6"/></svg></button>
 
@@ -102,8 +102,9 @@
       <label class="f atas">Lokasi: ID manhole / ruas pipa / titik SR — opsional<input id="fId" list="dlId" placeholder="mis. MH-3473 atau ruas P0329" autocomplete="off"></label>
       <datalist id="dlId"></datalist>
       <div class="loc" id="fLocCam">
-        <div class="lch"><b>Lokasi foto: GPS saat ini</b><button class="btn sm" id="fRe" type="button">Ambil ulang GPS</button></div>
+        <b>Lokasi foto: GPS saat ini</b>
         <p class="sm" id="fLs" role="status">–</p>
+        <p class="sm" id="fJl"></p>
       </div>
       <div class="loc" id="fLocFile" role="radiogroup" aria-labelledby="fLocJ">
         <b id="fLocJ">Lokasi foto</b>
@@ -113,7 +114,7 @@
       </div>
       <div class="g2">
         <label class="f">Jenis pekerjaan<select id="fJenis"></select></label>
-        <label class="f">Tanggal foto<input id="fTgl" type="date"></label>
+        <label class="f" id="fTglL">Tanggal foto<input id="fTgl" type="date"></label>
       </div>
       <label class="f">Keterangan<textarea id="fKet" rows="2" maxlength="300" placeholder="mis. Galian pipa MH-3473 ke MH-3472, kedalaman 1,2 m, panjang 12 m"></textarea></label>
       <div class="g2">
@@ -196,7 +197,7 @@
 <div id="toast" role="status" aria-live="polite"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
-<script src="js/config.js?v=20261225s"></script>
-<script src="js/app.js?v=20261225s"></script>
+<script src="js/config.js?v=20261225t"></script>
+<script src="js/app.js?v=20261225t"></script>
 </body>
 </html>

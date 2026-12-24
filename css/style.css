@@ -403,7 +403,6 @@ details.sec>summary small{margin-left:auto;font-size:12px}
 .tbh:hover{color:var(--head)!important}
 .f.atas{margin-top:12px}
 .loc{margin:0 0 12px}
-.lch{display:flex;justify-content:space-between;align-items:center;gap:8px}
 .loc p{margin:6px 0 0}
 @media (max-width:820px),(max-height:500px){
   body:not(.nop) .fab{display:none}
@@ -419,3 +418,5 @@ details.sec>summary small{margin-left:auto;font-size:12px}
 }
 #fMsg{margin:0;padding:10px 18px 0}
 #fMsg:empty{display:none}
+#fJl:empty{display:none}
+.g2:has(>[hidden]){grid-template-columns:1fr}
