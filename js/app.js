@@ -20,7 +20,7 @@ const fImg = (p, w, atr) => { const im = '<img src="' + drv(p.id, w) + '" alt=""
 function modeTamu() {
   TAMU = true; document.documentElement.classList.add('tamu');
   TOUR[3] = ['Mode lihat saja', 'Anda masuk tanpa kode, jadi foto hanya dapat dilihat. Untuk mengunggah atau mengunduh foto, tekan tombol Lihat saja di peta lalu masuk dengan kode akses.'];
-  $('bFoto').remove(); $('lbD').remove(); $('bKode').hidden = false; $('bKode').onclick = () => location.reload();
+  $('bFoto').remove(); $('bUnggah').remove(); $('lbD').remove(); $('bKode').hidden = false; $('bKode').onclick = () => location.reload();
   const tolak = e => { if (!e.target.closest || !e.target.closest('input,textarea')) e.preventDefault(); };
   ['contextmenu', 'dragstart', 'copy', 'cut'].forEach(n => document.addEventListener(n, tolak, true));
   document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && ['s', 'p'].includes(e.key.toLowerCase())) { e.preventDefault(); toast('Mode lihat saja: foto tidak dapat disimpan atau dicetak'); } }, true);
@@ -55,16 +55,6 @@ function bmSet(k) {
 const bmBtns = cls => BMDEF.map(([k, n, ic]) => '<button class="btn ' + cls + '" type="button" data-b="' + k + '" aria-pressed="false">' + n + '</button>').join('');
 $('bm').innerHTML = bmBtns('bmb');
 $('bm').addEventListener('click', e => { const b = e.target.closest('[data-b]'); if (b) bmSet(b.dataset.b); });
-/* Tombol pilih peta dasar di atas peta */
-const BmCtl = L.Control.extend({onAdd() {
-  const d = L.DomUtil.create('div', 'bmc');
-  d.innerHTML = '<button class="btn bmt" type="button" title="Pilih jenis peta Esri" aria-expanded="false"><svg class="s" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5zM3 12.5l9 5 9-5"/></svg>Jenis peta</button><div class="bmm glass" hidden>' + bmBtns('bmb') + '</div>';
-  const t = d.querySelector('.bmt'), m = d.querySelector('.bmm');
-  t.onclick = () => { m.hidden = !m.hidden; t.setAttribute('aria-expanded', String(!m.hidden)); };
-  m.addEventListener('click', e => { const b = e.target.closest('[data-b]'); if (b) { bmSet(b.dataset.b); m.hidden = true; t.setAttribute('aria-expanded', 'false'); } });
-  L.DomEvent.disableClickPropagation(d); L.DomEvent.disableScrollPropagation && L.DomEvent.disableScrollPropagation(d); return d;
-}});
-map.addControl(new BmCtl({position: 'bottomright'}));
 bmSet(bmNow);
 map.createPane('pPipa').style.zIndex = 410; map.createPane('pTitik').style.zIndex = 620; map.createPane('pFoto').style.zIndex = 650;
 
@@ -219,7 +209,7 @@ function popTitik(o) {
 }
 map.on('popupopen', e => {
   const el = e.popup.getElement(); if (!el) return;
-  el.querySelectorAll('[data-up]').forEach(b => b.onclick = () => { map.closePopup(); openUp(b.dataset.up); });
+  el.querySelectorAll('[data-up]').forEach(b => b.onclick = () => { map.closePopup(); fMulai('file', b.dataset.up); });
   el.querySelectorAll('[data-fid]').forEach(im => im.onclick = () => {
     const list = im.dataset.lb === '__g' ? (window.__glist || []) : (window.__plist || []);
     lbOpen(list, Math.max(0, list.findIndex(p => p.id === im.dataset.fid)));
@@ -459,47 +449,76 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('gal').
 
 /* ----- Unggah foto ----- */
 let fFiles = [], fGps = null, fBusy = false;
+/* Dua cara masuk: 'cam' = tombol shutter (lokasi selalu dari GPS saat ini), 'file' = tombol unggah (lokasi dari ID titik atau GPS di dalam file). */
+let fMode = 'file', fIdMau = '', fPilih = false;
+const fRadio = v => document.querySelector('input[name=fsrc][value=' + v + ']'), fSrc = () => fMode === 'cam' ? 'gps' : (document.querySelector('input[name=fsrc]:checked') || {}).value;
 const WM_LOGO = new Image(); WM_LOGO.src = 'img/logo_jo.png';
-function openUp(id) {
-  if (TAMU) { toast('Mode lihat saja: masuk dengan kode akses untuk mengunggah foto'); return; }
-  if (!C.FOTO_URL) { toast('Fitur foto belum aktif. Isi FOTO_URL di js/config.js (lihat panduan setup).'); return; }
+function fBoleh() {
+  if (TAMU) { toast('Mode lihat saja: masuk dengan kode akses untuk mengunggah foto'); return false; }
+  if (!C.FOTO_URL) { toast('Fitur foto belum aktif. Isi FOTO_URL di js/config.js (lihat panduan setup).'); return false; }
+  return true;
+}
+/* Langsung membuka kamera / pemilih foto; formulir baru muncul setelah ada fotonya. */
+function fMulai(mode, id) {
+  if (!fBoleh()) return;
+  fMode = mode; fIdMau = id || ''; fGps = null; if (mode === 'cam') fLoc();
+  fAmbil();
+}
+const fAmbil = () => $(fMode === 'cam' ? 'fFc' : 'fFg').click();
+function openUp() {
+  if (!fBoleh()) return;
   map.closePopup(); if (mOn) msrSet(false);
   const t = ymd(new Date()); $('fTgl').max = t; $('fTgl').min = dPlus(t, -60); $('fTgl').value = t;
   $('fNama').value = LS('nama'); $('fPin').value = LS('pin'); $('fMsg').textContent = '';
-  $('fId').value = id || ''; if (id) document.querySelector('input[name=fsrc][value=id]').checked = true;
-  $('up').hidden = false; fLoc(); fRefresh();
+  $('fId').value = fIdMau; fPilih = false; fRadio(fIdMau ? 'id' : 'exif').checked = true;
+  $('up').hidden = false; $('up').querySelector('.cbd').scrollTop = 0; fTata(); fThumbs(); fRefresh();
 }
+function fTata() { const cam = fMode === 'cam'; $('fLocCam').hidden = !cam; $('fLocFile').hidden = cam; $('fWmInfo').hidden = !cam; $('upH').textContent = cam ? 'Foto dokumentasi dari kamera' : 'Unggah foto dokumentasi'; }
 function fClose() { if (fBusy) return; $('up').hidden = true; fFiles = []; fThumbs(); }
 function fTitik() { const v = $('fId').value.trim().toLowerCase(); return v ? byId.get(v) || null : null; }
 function fRefresh(failed) {
   const q = fTitik(); $('fIdN').textContent = q ? q.id : '(isi ID di atas)';
   if (fGps) $('fLs').textContent = 'GPS didapat: ' + fGps.lat.toFixed(6) + ', ' + fGps.lng.toFixed(6) + ' · akurasi ±' + fGps.acc + ' m' + (fGps.acc > C.AKURASI_PERINGATAN_M ? ' — akurasi rendah, coba ulangi di tempat terbuka.' : '');
-  else if (failed) $('fLs').textContent = 'GPS tidak tersedia. Aktifkan GPS & izin lokasi, atau isi ID titik lalu pilih "Koordinat titik".';
+  else if (failed) $('fLs').textContent = 'GPS tidak tersedia. Aktifkan lokasi HP lalu tekan "Ambil ulang GPS". Bila tetap gagal, isi ID titik di atas supaya koordinat titik itu yang dipakai.';
 }
+let fLocN = 0;
 function fLoc() {
-  fGps = null; $('fLs').textContent = 'Mencari lokasi GPS…';
+  const n = ++fLocN; $('fLs').textContent = 'Mencari lokasi GPS…';
   if (!navigator.geolocation) { fRefresh(true); return; }
-  navigator.geolocation.getCurrentPosition(p => { fGps = {lat: p.coords.latitude, lng: p.coords.longitude, acc: Math.round(p.coords.accuracy)}; fRefresh(); }, () => { fGps = null; fRefresh(true); }, {enableHighAccuracy: true, timeout: 20000, maximumAge: 0});
+  navigator.geolocation.getCurrentPosition(p => { if (n !== fLocN) return; fGps = {lat: p.coords.latitude, lng: p.coords.longitude, acc: Math.round(p.coords.accuracy)}; fRefresh(); }, () => { if (n === fLocN) fRefresh(true); }, {enableHighAccuracy: true, timeout: 20000, maximumAge: 0});
+}
+/* Koordinat GPS di dalam file dibaca begitu foto dipilih, jadi petugas langsung tahu pilihan mana yang bisa dipakai. */
+async function fExif() {
+  if (fMode !== 'file' || !fFiles.length) { $('fEx').textContent = ''; return; }
+  const L0 = fFiles.slice(); L0.forEach(f => { if (!f._ex) f._ex = exifGps(f); }); const ex = await Promise.all(L0.map(f => f._ex)); if (L0.length !== fFiles.length) return;
+  const n = ex.filter(Boolean).length, t = ex.length;
+  $('fEx').textContent = n === t ? (t > 1 ? 'Semua foto' : 'Foto ini') + ' menyimpan koordinat GPS.' : n ? n + ' dari ' + t + ' foto menyimpan koordinat GPS. Sisanya memakai koordinat titik, jadi isi juga ID di atas.' : (t > 1 ? 'Foto-foto ini' : 'Foto ini') + ' tidak menyimpan koordinat GPS. Isi ID titik di atas.';
+  if (!fPilih) fRadio(n && !fTitik() ? 'exif' : 'id').checked = true;
 }
 function fThumbs() {
-  const w = $('fTh'); w.innerHTML = ''; $('fTip').hidden = !fFiles.length;
+  const w = $('fTh'); w.innerHTML = ''; $('fTip').hidden = !fFiles.length; fExif();
   fFiles.forEach((f, i) => { const d = document.createElement('div'), im = new Image(), b = document.createElement('button'); im.src = URL.createObjectURL(f); im.alt = 'Lihat foto ' + (i + 1); im.tabIndex = 0; im.setAttribute('role', 'button'); im.onclick = () => pvShow(i); im.onkeydown = e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); pvShow(i); } }; b.type = 'button'; b.textContent = '×'; b.setAttribute('aria-label', 'Hapus foto'); b.onclick = () => { fFiles.splice(i, 1); fThumbs(); }; d.append(im, b); if (f._cam) { const s = document.createElement('span'); s.className = 'wm'; s.textContent = 'WM'; d.append(s); } w.append(d); });
+  if (fFiles.length < C.FOTO_MAKS) { const b = document.createElement('button'); b.type = 'button'; b.className = 'tbh'; b.setAttribute('aria-label', 'Tambah foto'); b.title = 'Tambah foto'; b.innerHTML = '<svg class="s" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>'; b.onclick = fAmbil; w.append(b); }
 }
 function fAdd(list) {
   let skip = 0; [...list].forEach(f => { if (!/^image\//.test(f.type)) { skip++; return; } if (fFiles.length >= C.FOTO_MAKS) { skip++; return; } fFiles.push(f); });
   if (skip) toast(skip + ' berkas dilewati (bukan gambar atau melebihi ' + C.FOTO_MAKS + ' foto)'); fThumbs();
 }
-$('fCam').onclick = () => $('fFc').click(); $('fGal').onclick = () => $('fFg').click();
 $('fFc').onchange = e => {
-  const now = Date.now(), fs = [...e.target.files];
-  fs.forEach(f => { const baru = !f.lastModified || Math.abs(now - f.lastModified) < 5 * 60 * 1000; if (baru) { f._cam = true; f._t = new Date(now); f._gps = fGps ? {...fGps} : null; } });
-  fAdd(fs); e.target.value = '';
+  const now = Date.now(), fs = [...e.target.files]; e.target.value = ''; if (!fs.length) return;
+  // di HP tombol ini pasti membuka kamera; di laptop yang terbuka adalah pemilih berkas, jadi foto lama diperlakukan sebagai unggahan biasa
+  fs.forEach(f => { if (iOS || droid || !f.lastModified || Math.abs(now - f.lastModified) < 5 * 60 * 1000) { f._cam = true; f._t = new Date(now); f._gps = fGps ? {...fGps} : null; } });
+  if (!fs.every(f => f._cam)) { fMode = 'file'; toast('Bukan foto kamera, jadi pilih lokasinya di formulir'); }
+  if ($('up').hidden) openUp(); else fTata();
+  fAdd(fs); if (fMode !== 'cam') return;
   // ambil GPS segar tepat setelah memotret; simpan yang akurasinya lebih baik
-  if (navigator.geolocation) navigator.geolocation.getCurrentPosition(p => { const g = {lat: p.coords.latitude, lng: p.coords.longitude, acc: Math.round(p.coords.accuracy)}; fGps = g; fs.forEach(f => { if (f._cam && (!f._gps || g.acc <= f._gps.acc)) f._gps = g; }); fRefresh(); }, () => {}, {enableHighAccuracy: true, timeout: 15000, maximumAge: 0});
+  const n = ++fLocN; if (!navigator.geolocation) { fRefresh(true); return; }
+  navigator.geolocation.getCurrentPosition(p => { const g = {lat: p.coords.latitude, lng: p.coords.longitude, acc: Math.round(p.coords.accuracy)}; if (n === fLocN) fGps = g; fs.forEach(f => { if (f._cam && (!f._gps || g.acc <= f._gps.acc)) f._gps = g; }); fRefresh(); }, () => { if (n === fLocN) fRefresh(!fGps); }, {enableHighAccuracy: true, timeout: 15000, maximumAge: 0});
 };
-$('fFg').onchange = e => { fAdd(e.target.files); e.target.value = ''; };
-$('fId').oninput = () => fRefresh(); $('fRe').onclick = fLoc; $('upX').onclick = fClose; $('fBatal').onclick = fClose; $('fKirim').onclick = fKirim;
-$('bFoto').onclick = () => openUp();
+$('fFg').onchange = e => { const fs = [...e.target.files]; e.target.value = ''; if (!fs.length) return; if ($('up').hidden) openUp(); fAdd(fs); };
+document.querySelectorAll('input[name=fsrc]').forEach(x => { x.onchange = () => { fPilih = true; }; });
+$('fId').oninput = () => { fRefresh(); if (fMode === 'file') fExif(); }; $('fRe').onclick = fLoc; $('upX').onclick = fClose; $('fBatal').onclick = fClose; $('fKirim').onclick = fKirim;
+$('bFoto').onclick = () => fMulai('cam'); $('bUnggah').onclick = () => fMulai('file');
 document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (!$('prg').hidden) pgTutup(); else if (!$('pv').hidden) pvTutup(); else if (!$('up').hidden) fClose(); });
 
 /* Baca koordinat GPS dari EXIF JPEG (tanpa pustaka luar). */
@@ -583,7 +602,7 @@ function wmGambar(foto, wm) {
 /* Data watermark menurut isian formulir saat ini (hanya foto dari tombol Ambil foto). */
 function fWm(f) {
   if (!f._cam) return null;
-  const src = (document.querySelector('input[name=fsrc]:checked') || {}).value, gps = f._gps || (src === 'gps' ? fGps : null);
+  const src = fSrc(), gps = f._gps || (src === 'gps' ? fGps : null);
   return {t: f._t, gps, jenis: $('fJenis').value, ket: $('fKet').value.trim(), nama: $('fNama').value.trim(), lokasi: wmLokasi(fTitik(), gps)};
 }
 /* ----- Pratinjau sebelum diunggah ----- */
@@ -604,15 +623,16 @@ $('pvP').onclick = () => pvShow(pvI - 1, -1); $('pvM').onclick = () => pvShow(pv
 $('pvH').onclick = () => { fFiles.splice(pvI, 1); fThumbs(); pvShow(Math.min(pvI, fFiles.length - 1)); };
 async function fKirim() {
   if (fBusy || TAMU) return;
-  const m = $('fMsg'), nama = $('fNama').value.trim(), pin = $('fPin').value.trim(), tg = $('fTgl').value, src = (document.querySelector('input[name=fsrc]:checked') || {}).value, q = fTitik();
+  const m = $('fMsg'), nama = $('fNama').value.trim(), pin = $('fPin').value.trim(), tg = $('fTgl').value, src = fSrc(), q = fTitik();
   const ket = $('fKet').value.trim(), jenis = $('fJenis').value;
   if (!nama) { m.textContent = 'Isi nama kontributor.'; return; }
   if (!pin) { m.textContent = 'Isi kode unggah.'; return; }
-  if (!fFiles.length) { m.textContent = 'Pilih atau ambil foto dulu.'; return; }
+  if (!fFiles.length) { m.textContent = 'Tambahkan foto dulu lewat tombol + di atas.'; return; }
   if ($('fId').value.trim() && !q) { m.textContent = 'ID titik tidak ditemukan. Kosongkan atau pilih dari daftar.'; return; }
   if (!/^\d{4}-\d{2}-\d{2}$/.test(tg)) { m.textContent = 'Isi tanggal foto.'; return; }
-  if (src === 'gps' && !fGps) { m.textContent = 'GPS belum didapat. Tekan "Ambil ulang GPS", atau pilih "Koordinat titik".'; return; }
+  if (src === 'gps' && !q && !fFiles.every(f => f._gps || fGps)) { m.textContent = 'GPS belum didapat. Tekan "Ambil ulang GPS", atau isi ID titik.'; return; }
   if (src === 'id' && !q) { m.textContent = 'Isi ID titik yang valid untuk memakai koordinat titik.'; return; }
+  if (src === 'exif' && !q) { const ex = await Promise.all(fFiles.map(f => f._ex || (f._ex = exifGps(f)))), n = ex.filter(x => !x).length; if (n) { m.textContent = (ex.length > 1 ? n + ' foto' : 'Foto ini') + ' tidak menyimpan koordinat GPS. Isi ID titik.'; return; } }
   fBusy = true; $('fKirim').disabled = true; m.textContent = '';
   let ok = 0, noShare = false, lastPt = null;
   const total = fFiles.length;
@@ -625,8 +645,8 @@ async function fKirim() {
       const f0 = fFiles[0]; pgFoto(i, total, f0);
       let pt, akur = '', sumber;
       if (src === 'id') { pt = {lat: q.ll[0], lng: q.ll[1]}; sumber = 'titik ' + q.id; }
-      else if (src === 'exif') { const ex = await exifGps(f0); if (ex) { pt = ex; sumber = 'exif'; } else if (q) { pt = {lat: q.ll[0], lng: q.ll[1]}; sumber = 'titik ' + q.id + ' (EXIF kosong)'; } else if (fGps) { pt = fGps; akur = fGps.acc; sumber = 'gps (EXIF kosong)'; } else throw new Error('Foto "' + f0.name + '" tidak punya GPS di EXIF. Isi ID titik atau pakai GPS.'); }
-      else { const g = f0._gps || fGps; pt = g; akur = g.acc; sumber = 'gps'; }
+      else if (src === 'exif') { const ex = await (f0._ex || exifGps(f0)); if (ex) { pt = ex; sumber = 'exif'; } else { pt = {lat: q.ll[0], lng: q.ll[1]}; sumber = 'titik ' + q.id + ' (EXIF kosong)'; } }
+      else { const g = f0._gps || fGps; if (g) { pt = g; akur = g.acc; sumber = 'gps'; } else { pt = {lat: q.ll[0], lng: q.ll[1]}; sumber = 'titik ' + q.id + ' (GPS tidak tersedia)'; } }
       const wm = fWm(f0);
       const b64 = await fKecil(f0, wm);
       pgKirim(i, total, b64.length);
@@ -672,7 +692,7 @@ $('pgX').onclick = pgTutup;
 
 /* ---------- Pasang sebagai aplikasi (PWA) ---------- */
 let pwaEv = null;
-const pwaJalan = () => matchMedia('(display-mode: standalone)').matches || navigator.standalone === true, iOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1), droid = /Android/i.test(navigator.userAgent);
+const pwaJalan = () => ['standalone', 'fullscreen', 'minimal-ui', 'window-controls-overlay'].some(x => matchMedia('(display-mode: ' + x + ')').matches) || navigator.standalone === true || document.referrer.startsWith('android-app://'), iOS = /iPad|iPhone|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1), droid = /Android/i.test(navigator.userAgent);
 function pwaTombol() { $('bPasang').hidden = pwaJalan() || !(pwaEv || iOS || droid); }
 addEventListener('beforeinstallprompt', e => { e.preventDefault(); pwaEv = e; pwaTombol(); });
 addEventListener('appinstalled', () => { pwaEv = null; $('bPasang').hidden = true; toast('WEBGIS sudah terpasang di layar utama'); });
@@ -689,7 +709,7 @@ const TOUR = [
   ['Selamat datang di WEBGIS CWIS-05', 'Peta ini menampilkan jalur pipa dan manhole proyek beserta foto dokumentasi semua jenis pekerjaan lapangan — galian pipa, jacking, manhole, sambungan rumah, test pit, pengembalian kondisi, K3 — yang terikat ke titik GPS.'],
   ['Cari & lihat titik', 'Ketik ID manhole (mis. MH-3473) atau ruas pipa (mis. P0329) di kolom cari, lalu Enter. Klik manhole atau jalur pipa di peta untuk melihat detail (panjang ruas, manhole ujung), foto, dan tombol navigasi.'],
   ['Aktivitas lapangan', 'Panel Aktivitas lapangan merangkum foto per jenis pekerjaan pada rentang tanggal terpilih. Klik satu jenis untuk menampilkan fotonya saja di peta. Warna penanda foto mengikuti jenis pekerjaan.'],
-  ['Unggah foto', 'Tekan tombol kamera di kiri bawah peta, pilih jenis pekerjaan, lalu ambil foto dengan kamera di lokasi — koordinat GPS HP dan watermark otomatis ditambahkan. Untuk foto dari galeri, isi ID manhole/ruas agar foto menempel ke lokasi itu.'],
+  ['Foto lapangan', 'Tombol kamera di kanan bawah langsung membuka kamera; koordinat GPS HP dan watermark ditambahkan otomatis. Untuk foto yang sudah ada, tekan tombol unggah di kiri bawah, lalu pakai koordinat GPS di dalam file atau isi ID manhole/ruas.'],
   ['Foto per tanggal', 'Bar di atas peta mengatur tanggal dan rentang foto yang tampil. Menu Galeri menampilkan semua foto, bisa dikelompokkan dan disaring; ketuk nama kontributor untuk melihat fotonya.']
 ];
 let tI = 0;
