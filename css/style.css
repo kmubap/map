@@ -420,3 +420,7 @@ details.sec>summary small{margin-left:auto;font-size:12px}
 #fMsg:empty{display:none}
 #fJl:empty{display:none}
 .g2:has(>[hidden]){grid-template-columns:1fr}
+#pgS{width:100%;height:46px;justify-content:center;margin-top:20px}
+#prg.jalan #pgS{display:none}
+#pgS:not([hidden])+#pgX{margin-top:8px;background:var(--ctl);color:var(--head);border-color:var(--border2)}
+@media (max-width:480px){#up .cft{padding:12px;gap:6px}#up .cft .btn{padding:0 12px;flex:1 1 auto;justify-content:center}}

@@ -384,7 +384,7 @@ $('lbD').onclick = async () => {
   try {
     const r = await fetch('https://lh3.googleusercontent.com/d/' + encodeURIComponent(p.id) + '=s0'); if (!r.ok) throw 0;
     const bl = await r.blob(); if (!/^image\//.test(bl.type)) throw 0;
-    u = URL.createObjectURL(bl); a.href = u; a.download = ['CWIS-05', p.tg, p.k || 'GPS', String(p.id).slice(-5)].join('_').replace(/[^\w.-]+/g, '-') + (bl.type === 'image/png' ? '.png' : '.jpg');
+    u = URL.createObjectURL(bl); a.href = u; a.download = ['CWIS-05', p.tg, p.n || 'Tanpa-nama', p.k || 'GPS', String(p.id).slice(-5)].join('_').replace(/[^\w.-]+/g, '-') + (bl.type === 'image/png' ? '.png' : '.jpg');
   } catch (e) { a.href = 'https://drive.google.com/uc?export=download&id=' + encodeURIComponent(p.id); a.target = '_blank'; a.rel = 'noopener'; }
   document.body.append(a); a.click(); a.remove(); if (u) setTimeout(() => URL.revokeObjectURL(u), 30000);
   b.disabled = false; b.classList.remove('muat');
@@ -473,7 +473,7 @@ function openUp() {
   $('fId').value = fIdMau; fPilih = false; fRadio(fIdMau ? 'id' : 'exif').checked = true;
   $('up').hidden = false; $('up').querySelector('.cbd').scrollTop = 0; fTata(); fThumbs(); fRefresh();
 }
-function fTata() { const cam = fMode === 'cam'; $('fLocCam').hidden = !cam; $('fTglL').hidden = cam; $('fLocFile').hidden = cam; $('fWmInfo').hidden = !cam; $('upH').textContent = cam ? 'Foto dokumentasi dari kamera' : 'Unggah foto dokumentasi'; }
+function fTata() { const cam = fMode === 'cam'; $('fLocCam').hidden = !cam; $('fTglL').hidden = cam; $('fSimpanB').hidden = !cam; $('fLocFile').hidden = cam; $('fWmInfo').hidden = !cam; $('upH').textContent = cam ? 'Foto dokumentasi dari kamera' : 'Unggah foto dokumentasi'; }
 function fClose() { if (fBusy) return; fLocStop(); $('up').hidden = true; fFiles = []; fThumbs(); }
 function fTitik() { const v = $('fId').value.trim().toLowerCase(); return v ? byId.get(v) || null : null; }
 function fRefresh(failed) {
@@ -550,7 +550,7 @@ $('fFc').onchange = e => {
 };
 $('fFg').onchange = e => { const fs = [...e.target.files]; e.target.value = ''; if (!fs.length) return; if ($('up').hidden) openUp(); fAdd(fs); };
 document.querySelectorAll('input[name=fsrc]').forEach(x => { x.onchange = () => { fPilih = true; }; });
-$('fId').oninput = () => { fRefresh(); if (fMode === 'file') fExif(); }; $('upX').onclick = fClose; $('fBatal').onclick = fClose; $('fKirim').onclick = fKirim;
+$('fId').oninput = () => { fRefresh(); if (fMode === 'file') fExif(); }; $('upX').onclick = fClose; $('fBatal').onclick = fClose; $('fKirim').onclick = () => fKirim(false); $('fSimpanB').onclick = () => fKirim(true);
 $('bFoto').onclick = () => fMulai('cam'); $('bUnggah').onclick = () => fMulai('file');
 document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (!$('prg').hidden) pgTutup(); else if (!$('pv').hidden) pvTutup(); else if (!$('up').hidden) fClose(); });
 
@@ -586,9 +586,19 @@ async function fKanvas(file, wm) {
   if (wm) { try { await Promise.all([document.fonts.load('700 30px Geist'), document.fonts.load('500 30px Geist')]); } catch (e) {} c = wmGambar(c, wm); }
   return c;
 }
-async function fKecil(file, wm) {
-  const c = await fKanvas(file, wm), blob = await new Promise(r => c.toBlob(r, 'image/jpeg', .85));
-  return await new Promise((ok, no) => { const fr = new FileReader(); fr.onload = () => ok(String(fr.result).split(',')[1]); fr.onerror = no; fr.readAsDataURL(blob); });
+const fBlob = async (file, wm) => { const c = await fKanvas(file, wm); return new Promise(r => c.toBlob(r, 'image/jpeg', .85)); };
+const fB64 = blob => new Promise((ok, no) => { const fr = new FileReader(); fr.onload = () => ok(String(fr.result).split(',')[1]); fr.onerror = no; fr.readAsDataURL(blob); });
+/* ----- Simpan foto ke perangkat ("Unggah dan Simpan") -----
+   Android/laptop: berkas langsung diunduh. iPhone: browser hanya boleh menyimpan ke Foto lewat lembar Bagikan yang dibuka dengan ketukan,
+   jadi fotonya dikumpulkan dan tombol "Simpan ke Foto" muncul di pop up akhir. */
+const jamFoto = f => new Date(f._t).toLocaleTimeString('en-GB', {timeZone: C.TZ, hour12: false}).replace(/:/g, '');
+const namaFoto = f => [ymd(f._t), $('fNama').value.trim() || 'Tanpa-nama', $('fId').value.trim() || 'GPS', jamFoto(f)].join('_').replace(/[^\p{L}\p{N}_.-]+/gu, '-') + '.jpg';
+let smp = [];
+async function fSimpan(f, blob) {
+  if (f._simpan) return; f._simpan = true; const file = new File([blob], namaFoto(f), {type: 'image/jpeg'});
+  if (iOS && navigator.canShare && navigator.canShare({files: [file]})) { smp.push(file); return; }
+  const a = document.createElement('a'), u = URL.createObjectURL(blob); a.href = u; a.download = file.name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 60000);
+  await new Promise(r => setTimeout(r, 350)); // jeda supaya browser tidak menggabungkan unduhan beruntun
 }
 /* Lokasi di watermark: baris atas nama jalan, baris bawah koordinat + titik (yang diisi petugas, atau manhole terdekat dalam radius kait).
    Tanpa nama jalan, titiknya naik ke baris atas. */
@@ -654,7 +664,7 @@ async function pvShow(i, arah) {
 function pvTutup() { pvN++; $('pv').hidden = true; $('pvS').innerHTML = ''; if (pvU) { URL.revokeObjectURL(pvU); pvU = ''; } }
 $('pvP').onclick = () => pvShow(pvI - 1, -1); $('pvM').onclick = () => pvShow(pvI + 1, 1); relUsap($('pvS'), s => { pvShow(pvI + s, s); }, () => fFiles.length > 1); $('pvX').onclick = pvTutup;
 $('pvH').onclick = () => { fFiles.splice(pvI, 1); fThumbs(); pvShow(Math.min(pvI, fFiles.length - 1)); };
-async function fKirim() {
+async function fKirim(simpan) {
   if (fBusy || TAMU) return;
   const m = $('fMsg'), nama = $('fNama').value.trim(), pin = $('fPin').value.trim(), tg = $('fTgl').value, src = fSrc(), q = fTitik();
   const ket = $('fKet').value.trim(), jenis = $('fJenis').value;
@@ -666,7 +676,7 @@ async function fKirim() {
   if (src === 'gps' && !q && !fFiles.every(f => f._gps || fGps)) { m.textContent = 'GPS belum didapat. Aktifkan lokasi HP dan tunggu sebentar, atau isi ID titik.'; return; }
   if (src === 'id' && !q) { m.textContent = 'Isi ID titik yang valid untuk memakai koordinat titik.'; return; }
   if (src === 'exif' && !q) { const ex = await Promise.all(fFiles.map(f => f._ex || (f._ex = exifGps(f)))), n = ex.filter(x => !x).length; if (n) { m.textContent = (ex.length > 1 ? n + ' foto' : 'Foto ini') + ' tidak menyimpan koordinat GPS. Isi ID titik.'; return; } }
-  fBusy = true; $('fKirim').disabled = true; m.textContent = '';
+  fBusy = true; $('fKirim').disabled = $('fSimpanB').disabled = true; m.textContent = ''; smp = [];
   let ok = 0, noShare = false, lastPt = null;
   const total = fFiles.length;
   pgMulai(total);
@@ -681,22 +691,25 @@ async function fKirim() {
       else if (src === 'exif') { const ex = await (f0._ex || exifGps(f0)); if (ex) { pt = ex; sumber = 'exif'; } else { pt = {lat: q.ll[0], lng: q.ll[1]}; sumber = 'titik ' + q.id + ' (EXIF kosong)'; } }
       else { const g = f0._gps || fGps; if (g) { pt = g; akur = g.acc; sumber = 'gps'; } else { pt = {lat: q.ll[0], lng: q.ll[1]}; sumber = 'titik ' + q.id + ' (GPS tidak tersedia)'; } }
       const wm = await fWm(f0);
-      const b64 = await fKecil(f0, wm);
+      const blob = await fBlob(f0, wm); if (simpan) await fSimpan(f0, blob);
+      const b64 = await fB64(blob);
       pgKirim(i, total, b64.length);
-      const j = await fPost({kode_akses: pin, nama, kode: q ? q.id : '', tanggal: fMode === 'cam' ? ymd(f0._t) : tg, jenis, keterangan: ket, lat: pt.lat, lng: pt.lng, akurasi: akur, sumber, foto: b64});
+      const j = await fPost({kode_akses: pin, nama, jam: f0._t ? jamFoto(f0) : '', kode: q ? q.id : '', tanggal: fMode === 'cam' ? ymd(f0._t) : tg, jenis, keterangan: ket, lat: pt.lat, lng: pt.lng, akurasi: akur, sumber, foto: b64});
       if (!j.ok) throw j.pesan === SALAH ? {kode: true} : new Error(j.pesan || 'Server menolak unggahan');
       if (j.bagikan === false) noShare = true; ok++; lastPt = pt; fFiles.shift(); fThumbs(); await pgTiba(ok, total, b64.length);
     }
     $('fKet').value = ''; fBusy = false; fClose();
-    pgAkhir('ok', ok + ' foto berhasil diunggah', noShare ? 'Berbagi folder Drive gagal, sehingga gambar belum tampil di peta. Hubungi admin.' : 'Foto sudah tersimpan dan tampil di peta.');
-    if (!noShare) PG.tutup = setTimeout(pgTutup, 2500);
+    pgAkhir('ok', ok + ' foto berhasil diunggah' + (simpan && !smp.length ? ' dan disimpan' : ''), noShare ? 'Berbagi folder Drive gagal, sehingga gambar belum tampil di peta. Hubungi admin.' : 'Foto sudah tersimpan dan tampil di peta.');
+    if (!noShare && !smp.length) PG.tutup = setTimeout(pgTutup, 2500);
     if (tg < fWin().a || tg > fWin().b) { fDate = tg; $('dTgl').value = tg; }
     loadFoto(); if (lastPt) map.setView([lastPt.lat, lastPt.lng], Math.max(map.getZoom(), 18));
   } catch (e) {
-    const sudah = ok ? ' ' + ok + ' foto sudah terunggah, ' + fFiles.length + ' belum.' : '';
+    // unggahan gagal: foto yang belum tersimpan tetap diselamatkan ke perangkat
+    if (simpan && !(e && e.kode)) for (const f of fFiles) if (!f._simpan) try { await fSimpan(f, await fBlob(f, await fWm(f))); } catch (x) {}
+    const aman = simpan && !(e && e.kode) && !smp.length ? ' Foto sudah tersimpan di perangkat.' : '', sudah = ok ? ' ' + ok + ' foto sudah terunggah, ' + fFiles.length + ' belum.' : '';
     if (e && e.kode) pgAkhir('salah', 'Kode unggah salah', 'Foto belum diunggah. Periksa kode unggah, lalu coba lagi.' + sudah, () => { $('fPin').value = ''; $('fPin').focus(); });
-    else pgAkhir('gagal', 'Unggahan gagal', (e instanceof TypeError ? 'Koneksi internet terputus atau server tidak terjangkau.' : (e && e.message) || String(e)) + sudah);
-  } finally { fBusy = false; $('fKirim').disabled = false; }
+    else pgAkhir('gagal', 'Unggahan gagal', (e instanceof TypeError ? 'Koneksi internet terputus atau server tidak terjangkau.' : (e && e.message) || String(e)) + sudah + aman);
+  } finally { fBusy = false; $('fKirim').disabled = $('fSimpanB').disabled = false; }
 }
 /* ----- Pop up proses unggah -----
    Apps Script tidak menerima permintaan preflight, jadi byte terkirim tidak bisa dipantau langsung.
@@ -719,9 +732,10 @@ async function pgTiba(ok, total, n) {
   clearInterval(PG.iv); const fk = (performance.now() - PG.t0) / pgDasar(n), lama = parseFloat(LS('laju')); LS('laju', (lama ? lama * .4 + fk * .6 : fk).toFixed(3));
   $('pgT').textContent = 'Foto ' + ok + ' tersimpan'; pgBar(ok / total); await new Promise(r => setTimeout(r, ok === total ? 550 : 250));
 }
-function pgAkhir(jenis, judul, teks, aksi) { clearInterval(PG.iv); PG.aksi = aksi || null; $('prg').className = 'ov ' + jenis; $('pgH').textContent = judul; $('pgT').textContent = teks; $('pgX').textContent = jenis === 'ok' ? 'Selesai' : jenis === 'salah' ? 'Isi ulang kode' : 'Tutup'; $('pgX').focus(); }
+function pgAkhir(jenis, judul, teks, aksi) { clearInterval(PG.iv); PG.aksi = aksi || null; $('prg').className = 'ov ' + jenis; $('pgH').textContent = judul; $('pgT').textContent = teks; $('pgX').textContent = jenis === 'ok' ? 'Selesai' : jenis === 'salah' ? 'Isi ulang kode' : 'Tutup'; $('pgS').hidden = !smp.length; $('pgX').focus(); }
 function pgTutup() { if (fBusy) return; clearTimeout(PG.tutup); $('prg').hidden = true; const a = PG.aksi; PG.aksi = null; if (a) a(); }
 $('pgX').onclick = pgTutup;
+$('pgS').onclick = async () => { try { await navigator.share({files: smp}); smp = []; $('pgS').hidden = true; $('pgT').textContent = 'Foto sudah diteruskan ke lembar Bagikan.'; } catch (e) { if (!e || e.name !== 'AbortError') toast('Foto belum tersimpan. Coba lagi.'); } };
 
 /* ---------- Pasang sebagai aplikasi (PWA) ---------- */
 let pwaEv = null;
