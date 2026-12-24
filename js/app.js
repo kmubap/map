@@ -334,7 +334,7 @@ $('baruX').onclick = () => { $('baru').hidden = true; };
 
 /* ----- Unggah foto ----- */
 let fFiles = [], fGps = null, fBusy = false;
-const WM_LOGO = new Image(); WM_LOGO.src = 'img/logo.png';
+const WM_LOGO = new Image(); WM_LOGO.src = 'img/logo_jo.png';
 function openUp(id) {
   if (!C.FOTO_URL) { toast('Fitur foto belum aktif. Isi FOTO_URL di js/config.js (lihat panduan setup).'); return; }
   map.closePopup(); if (mOn) msrSet(false);
@@ -374,7 +374,7 @@ $('fFc').onchange = e => {
 $('fFg').onchange = e => { fAdd(e.target.files); e.target.value = ''; };
 $('fId').oninput = () => fRefresh(); $('fRe').onclick = fLoc; $('upX').onclick = fClose; $('fBatal').onclick = fClose; $('fKirim').onclick = fKirim;
 $('bFoto').onclick = () => openUp();
-document.addEventListener('keydown', e => { if (!$('up').hidden && e.key === 'Escape') fClose(); });
+document.addEventListener('keydown', e => { if (e.key !== 'Escape') return; if (!$('prg').hidden) pgTutup(); else if (!$('up').hidden) fClose(); });
 
 /* Baca koordinat GPS dari EXIF JPEG (tanpa pustaka luar). */
 async function exifGps(file) {
@@ -411,9 +411,9 @@ async function fKecil(file, wm) {
 }
 function wrapTxt(g, t, maxW) { const out = []; let line = ''; String(t).split(/\s+/).forEach(w => { const s = line ? line + ' ' + w : w; if (g.measureText(s).width > maxW && line) { out.push(line); line = w; } else line = s; }); if (line) out.push(line); return out; }
 function wmGambar(c, wm) {
-  const g = c.getContext('2d'), W = c.width, H = c.height, u = Math.min(W, H) / 100, fs = Math.max(14, Math.round(u * 3.1)), pad = Math.round(u * 2.4), lh = Math.round(fs * 1.32), F = ' system-ui,-apple-system,"Segoe UI",Roboto,sans-serif';
+  const g = c.getContext('2d'), W = c.width, H = c.height, u = Math.min(W, H) / 100, fs = Math.max(11, Math.round(u * 2.1)), pad = Math.round(u * 2), lh = Math.round(fs * 1.32), F = ' system-ui,-apple-system,"Segoe UI",Roboto,sans-serif';
   const t = wm.t, hari = t.toLocaleDateString('id-ID', {weekday: 'long', timeZone: C.TZ}), tgl = t.toLocaleDateString('id-ID', {day: 'numeric', month: 'long', year: 'numeric', timeZone: C.TZ}), jm = t.toLocaleTimeString('id-ID', {hour: '2-digit', minute: '2-digit', timeZone: C.TZ}).replace('.', ':');
-  if (WM_LOGO.complete && WM_LOGO.naturalWidth) { const lw = Math.round(Math.min(W * .4, u * 34)), lhh = Math.round(lw * WM_LOGO.naturalHeight / WM_LOGO.naturalWidth), r = Math.round(u * .9); g.fillStyle = 'rgba(255,255,255,.95)'; g.beginPath(); (g.roundRect ? g.roundRect(pad - r, pad - r, lw + 2 * r, lhh + 2 * r, r) : g.rect(pad - r, pad - r, lw + 2 * r, lhh + 2 * r)); g.fill(); g.drawImage(WM_LOGO, pad, pad, lw, lhh); }
+  if (WM_LOGO.complete && WM_LOGO.naturalWidth) { const lw = Math.round(u * 16), lhh = Math.round(lw * WM_LOGO.naturalHeight / WM_LOGO.naturalWidth), r = Math.round(u * .9); g.fillStyle = 'rgba(255,255,255,.15)'; g.beginPath(); (g.roundRect ? g.roundRect(pad - r, pad - r, lw + 2 * r, lhh + 2 * r, r) : g.rect(pad - r, pad - r, lw + 2 * r, lhh + 2 * r)); g.fill(); g.drawImage(WM_LOGO, pad, pad, lw, lhh); }
   const maxW = W - pad * 2; g.font = '500 ' + fs + 'px' + F;
   const rows = [{t: hari + ', ' + tgl + ' · ' + jm + ' WIB', b: 1}];
   rows.push({t: wm.gps ? 'Koordinat ' + wm.gps.lat.toFixed(6) + ', ' + wm.gps.lng.toFixed(6) + (wm.gps.acc ? ' (±' + wm.gps.acc + ' m)' : '') : 'Koordinat tidak tersedia'});
@@ -437,30 +437,57 @@ async function fKirim() {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(tg)) { m.textContent = 'Isi tanggal kegiatan.'; return; }
   if (src === 'gps' && !fGps) { m.textContent = 'GPS belum didapat. Tekan "Ambil ulang GPS", atau pilih "Koordinat titik".'; return; }
   if (src === 'id' && !q) { m.textContent = 'Isi ID titik yang valid untuk memakai koordinat titik.'; return; }
-  fBusy = true; $('fKirim').disabled = true; LS('nama', nama); LS('pin', pin);
+  fBusy = true; $('fKirim').disabled = true; m.textContent = '';
   let ok = 0, noShare = false, lastPt = null;
+  const total = fFiles.length;
+  pgMulai(total);
   try {
-    const total = fFiles.length;
+    // kode dicek lebih dulu tanpa foto, supaya petugas langsung tahu bila salah
+    if ((await fPost({kode_akses: pin})).pesan === SALAH) throw {kode: true};
+    LS('nama', nama); LS('pin', pin);
     for (let i = 0; i < total; i++) {
-      const f0 = fFiles[0]; m.textContent = 'Mengunggah foto ' + (i + 1) + ' dari ' + total + '…';
+      const f0 = fFiles[0]; pgFoto(i, total, f0);
       let pt, akur = '', sumber;
       if (src === 'id') { pt = {lat: q.ll[0], lng: q.ll[1]}; sumber = 'titik ' + q.id; }
       else if (src === 'exif') { const ex = await exifGps(f0); if (ex) { pt = ex; sumber = 'exif'; } else if (q) { pt = {lat: q.ll[0], lng: q.ll[1]}; sumber = 'titik ' + q.id + ' (EXIF kosong)'; } else if (fGps) { pt = fGps; akur = fGps.acc; sumber = 'gps (EXIF kosong)'; } else throw new Error('Foto "' + f0.name + '" tidak punya GPS di EXIF. Isi ID titik atau pakai GPS.'); }
       else { const g = f0._gps || fGps; pt = g; akur = g.acc; sumber = 'gps'; }
       const wm = f0._cam ? {t: f0._t, gps: f0._gps || (src === 'gps' ? fGps : null), keg: jenis + (ket ? ' — ' + ket : ''), id: q ? q.id : ''} : null;
       const b64 = await fKecil(f0, wm);
-      const r = await fetch(C.FOTO_URL, {method: 'POST', headers: {'Content-Type': 'text/plain;charset=utf-8'}, body: JSON.stringify({kode_akses: pin, nama, kode: q ? q.id : '', tanggal: tg, jenis, keterangan: ket, lat: pt.lat, lng: pt.lng, akurasi: akur, sumber, foto: b64})});
-      const j = await r.json(); if (!j.ok) throw new Error(j.pesan || 'Server menolak unggahan');
-      if (j.bagikan === false) noShare = true; ok++; lastPt = pt; fFiles.shift(); fThumbs();
+      pgKirim(i, total, b64.length);
+      const j = await fPost({kode_akses: pin, nama, kode: q ? q.id : '', tanggal: tg, jenis, keterangan: ket, lat: pt.lat, lng: pt.lng, akurasi: akur, sumber, foto: b64});
+      if (!j.ok) throw j.pesan === SALAH ? {kode: true} : new Error(j.pesan || 'Server menolak unggahan');
+      if (j.bagikan === false) noShare = true; ok++; lastPt = pt; fFiles.shift(); fThumbs(); pgTiba(ok, total, b64.length);
     }
-    toast(noShare ? 'Foto terunggah, tetapi berbagi folder Drive gagal sehingga gambar belum tampil. Hubungi admin.' : ok + ' foto berhasil diunggah');
-    $('fKet').value = ''; fBusy = false; $('fKirim').disabled = false; fClose();
+    $('fKet').value = ''; fBusy = false; fClose();
+    pgAkhir('ok', ok + ' foto berhasil diunggah', noShare ? 'Berbagi folder Drive gagal, sehingga gambar belum tampil di peta. Hubungi admin.' : 'Foto sudah tersimpan dan tampil di peta.');
+    if (!noShare) PG.tutup = setTimeout(pgTutup, 2500);
     if (tg < fWin().a || tg > fWin().b) { fDate = tg; $('dTgl').value = tg; }
     loadFoto(); if (lastPt) map.setView([lastPt.lat, lastPt.lng], Math.max(map.getZoom(), 18));
   } catch (e) {
-    m.textContent = 'Gagal: ' + (e.message || e) + (ok ? ' (' + ok + ' foto sudah terunggah)' : '');
+    const sudah = ok ? ' ' + ok + ' foto sudah terunggah, ' + fFiles.length + ' belum.' : '';
+    if (e && e.kode) pgAkhir('salah', 'Kode akses salah', 'Foto belum diunggah. Periksa kode unggah foto, lalu coba lagi.' + sudah, () => { $('fPin').value = ''; $('fPin').focus(); });
+    else pgAkhir('gagal', 'Unggahan gagal', (e instanceof TypeError ? 'Koneksi internet terputus atau server tidak terjangkau.' : (e && e.message) || String(e)) + sudah);
   } finally { fBusy = false; $('fKirim').disabled = false; }
 }
+/* ----- Pop up proses unggah -----
+   Apps Script tidak menerima permintaan preflight, jadi byte terkirim tidak bisa dipantau langsung.
+   Selama satu foto dikirim, bar bergerak menurut perkiraan waktu; tiap foto baru dihitung penuh setelah server menjawab. */
+const SALAH = 'Kode akses salah', PG = {iv: 0, tutup: 0, laju: 0, t0: 0, aksi: null};
+const fPost = d => fetch(C.FOTO_URL, {method: 'POST', headers: {'Content-Type': 'text/plain;charset=utf-8'}, body: JSON.stringify(d)}).then(r => r.json());
+function pgBar(p) { const n = Math.round(p * 100); $('pgI').style.width = n + '%'; $('pgN').textContent = n + '%'; $('pgB').setAttribute('aria-valuenow', n); }
+function pgMulai(total) {
+  clearInterval(PG.iv); clearTimeout(PG.tutup); PG.aksi = null;
+  $('prg').className = 'ov jalan'; $('prg').hidden = false; $('pgH').textContent = 'Mengunggah foto'; $('pgT').textContent = 'Memeriksa kode akses…'; $('pgC').textContent = total + ' foto'; $('pgF').removeAttribute('src'); pgBar(0);
+}
+function pgFoto(i, total, f) { if (PG.url) URL.revokeObjectURL(PG.url); PG.url = URL.createObjectURL(f); $('pgF').src = PG.url; $('pgC').textContent = 'Foto ' + (i + 1) + ' dari ' + total; $('pgT').textContent = 'Menyiapkan foto…'; pgBar(i / total); }
+function pgKirim(i, total, n) {
+  const kira = Math.max(2500, PG.laju ? n / PG.laju : 2500 + n / 150); PG.t0 = performance.now(); $('pgT').textContent = 'Mengirim ke Google Drive…';
+  clearInterval(PG.iv); PG.iv = setInterval(() => { const x = (performance.now() - PG.t0) / kira; pgBar((i + .05 + .87 * (1 - Math.exp(-1.6 * x))) / total); }, 100);
+}
+function pgTiba(ok, total, n) { clearInterval(PG.iv); PG.laju = n / Math.max(300, performance.now() - PG.t0); pgBar(ok / total); }
+function pgAkhir(jenis, judul, teks, aksi) { clearInterval(PG.iv); PG.aksi = aksi || null; $('prg').className = 'ov ' + jenis; $('pgH').textContent = judul; $('pgT').textContent = teks; $('pgX').textContent = jenis === 'ok' ? 'Selesai' : jenis === 'salah' ? 'Isi ulang kode' : 'Tutup'; $('pgX').focus(); }
+function pgTutup() { if (fBusy) return; clearTimeout(PG.tutup); $('prg').hidden = true; const a = PG.aksi; PG.aksi = null; if (a) a(); }
+$('pgX').onclick = pgTutup;
 
 /* ---------- Panduan singkat ---------- */
 const TOUR = [

@@ -8,9 +8,9 @@
 <link rel="icon" href="img/logo_jo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
-<link rel="stylesheet" href="css/style.css?v=20261225b">
+<link rel="stylesheet" href="css/style.css?v=20261225c">
 <script>try{if(localStorage.getItem('c05_tema')==='terang')document.documentElement.dataset.tema='terang'}catch(e){}</script>
-<script src="js/gerbang.js?v=20261225b"></script>
+<script src="js/gerbang.js?v=20261225c"></script>
 </head>
 <body>
 <header id="hd">
@@ -110,6 +110,17 @@
   </div>
 </div>
 
+<!-- Pop up proses unggah / kode salah -->
+<div class="ov" id="prg" hidden>
+  <div class="cd pg" role="alertdialog" aria-modal="true" aria-labelledby="pgH" aria-describedby="pgT">
+    <div class="pgk"><img id="pgF" alt=""><span class="pgs"><svg class="s i-ok" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg><svg class="s i-kunci" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 11h12v9H6zM8.5 11V7.5a3.5 3.5 0 0 1 7 0V11M12 14.5v2"/></svg><svg class="s i-awas" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 2 20h20zM12 10v4M12 17v.1"/></svg></span></div>
+    <h3 id="pgH"></h3>
+    <p id="pgT" role="status"></p>
+    <div class="pgp"><div class="bar" id="pgB" role="progressbar" aria-label="Proses unggah" aria-valuemin="0" aria-valuemax="100"><i id="pgI"></i></div><div class="pgr"><span id="pgC"></span><b id="pgN">0%</b></div><p class="sm">Jangan tutup halaman ini sampai selesai.</p></div>
+    <button class="btn pri" id="pgX" type="button">Tutup</button>
+  </div>
+</div>
+
 <!-- Daftar terbaru -->
 <div class="ov" id="baru" hidden>
   <div class="cd wide" role="dialog" aria-modal="true" aria-labelledby="baruH">
@@ -139,7 +150,7 @@
 <div id="toast" role="status" aria-live="polite"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
-<script src="js/config.js?v=20261225b"></script>
-<script src="js/app.js?v=20261225b"></script>
+<script src="js/config.js?v=20261225c"></script>
+<script src="js/app.js?v=20261225c"></script>
 </body>
 </html>

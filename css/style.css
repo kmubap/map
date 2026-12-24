@@ -167,6 +167,26 @@ details.sec>summary small{margin-left:auto;font-size:12px}
 .cd{background:var(--pop);border-radius:16px;box-shadow:0 0 0 1px var(--hair),var(--drop-pop);width:min(580px,100%);max-height:calc(100vh - 24px);display:flex;flex-direction:column;overflow:hidden;animation:pop .36s cubic-bezier(.3,1.25,.45,1) backwards}
 .cd.wide{width:min(900px,100%)}
 @keyframes pop{0%{opacity:0;transform:scale(.94) translateY(6px);filter:blur(6px)}60%{opacity:1;filter:none}100%{transform:none}}
+#prg{z-index:2100}
+.pg{width:min(360px,100%);padding:24px;align-items:center;text-align:center}
+.pg h3{margin:16px 0 0;font:600 18px/1.25 var(--fd);letter-spacing:-.4px;color:var(--head)}
+.pg>p{margin:6px 0 0;font-size:13.5px;color:var(--ink2)}
+.pgk img{width:96px;height:96px;object-fit:cover;border-radius:16px;display:block;background:var(--inner)}
+.pgk img:not([src]){visibility:hidden;height:0}
+.pgs{display:none;place-items:center;width:60px;height:60px;border-radius:50%;background:color-mix(in srgb,var(--c) 16%,transparent);color:var(--c)}
+.pgs .s{width:28px;height:28px;display:none}
+.ok .pgs{--c:var(--ok)}.salah .pgs,.gagal .pgs{--c:var(--bad)}
+#prg:not(.jalan) .pgs{display:grid}#prg:not(.jalan) .pgk img,#prg:not(.jalan) .pgp,#prg.jalan #pgX{display:none}
+.ok .pgs .i-ok,.salah .pgs .i-kunci,.gagal .pgs .i-awas{display:block}
+#prg.salah .pg{animation:goyang .36s ease}
+@keyframes goyang{20%{transform:translateX(-7px)}45%{transform:translateX(6px)}70%{transform:translateX(-4px)}}
+.pgp{width:100%;margin-top:16px}
+.pgp .bar{margin:0}
+.pgp .bar i{transition:width .25s linear}
+.pgr{display:flex;justify-content:space-between;font-size:13px;color:var(--ink2);margin-top:8px}
+.pgr b{color:var(--head);font-weight:600;font-variant-numeric:tabular-nums}
+.pgp .sm{margin:10px 0 0;color:var(--ink3)}
+#pgX{width:100%;height:42px;justify-content:center;margin-top:20px}
 .chd{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:16px 18px;border-bottom:1px solid var(--hair)}
 .chd h3{margin:0;font:600 17px/1.2 var(--fd);color:var(--head);letter-spacing:-.02em}
 .chd .btn.ic{border-radius:50%}

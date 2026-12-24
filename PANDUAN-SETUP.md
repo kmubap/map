@@ -11,7 +11,7 @@ Isi folder:
 | `data/peta.enc.json` | Data peta (pipa, manhole, titik SR rencana) dan URL server foto, **terenkripsi dengan kode akses** |
 | `js/gerbang.js` | Halaman kode akses saat web dibuka |
 | `tools/enkripsi.mjs` | Alat untuk mengunci ulang data / mengganti kode akses web |
-| `img/logo.png` | Logo KMU–Abipraya (header & watermark foto) |
+| `img/logo_jo.png` | Logo KMU–Abipraya (header & watermark foto) |
 | `apps-script/Code.gs` | Kode server foto (ditempel ke Google Apps Script, **jangan** diunggah ke GitHub) |
 
 ---
