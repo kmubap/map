@@ -9,6 +9,7 @@ Isi folder:
 | `index.html`, `css/`, `js/app.js` | Halaman web |
 | `js/config.js` | **Pengaturan** — URL server foto, judul, nama layer pipa |
 | `data/peta.enc.json` | Data peta (pipa, manhole, titik SR rencana) dan URL server foto, **terenkripsi dengan kode akses** |
+| `data/peta.tamu.json` | Data yang sama untuk **Masuk Tanpa Kode** (lihat saja). Kuncinya terbuka, jadi anggap isinya publik |
 | `js/gerbang.js` | Halaman kode akses saat web dibuka |
 | `tools/enkripsi.mjs` | Alat untuk mengunci ulang data / mengganti kode akses web |
 | `img/logo_jo.png` | Logo KMU–Abipraya (header & watermark foto) |
@@ -64,7 +65,7 @@ Data `data/peta.enc.json` dibuat dari *Titik SR Rencana & Realisasi.kmz* (30 Nov
 
 ## Catatan keamanan
 
-- Web dibuka dengan kode akses. Data peta di repository terenkripsi, jadi tidak terbaca tanpa kode itu. Jangan unggah file `.geojson` asli ke sini. Data survei SR (termasuk data pribadi warga) **tidak** dimuat ke web sama sekali — yang tampil hanya titik SR rencana dari gambar kerja.
+- Web dibuka dengan kode akses, atau **Masuk Tanpa Kode** untuk melihat saja (tanpa unggah dan tanpa download). Karena ada mode tanpa kode, peta, foto, dan nama kontributor dapat dilihat siapa saja yang punya alamat web. Jangan unggah file `.geojson` asli ke sini. Data survei SR (termasuk data pribadi warga) **tidak** dimuat ke web sama sekali — yang tampil hanya titik SR rencana dari gambar kerja.
 - Foto dibagikan "siapa saja yang punya link" agar tampil di web. Jangan unggah foto berisi dokumen identitas warga.
 - Kode akses mencegah unggahan sembarang orang. Ganti `KODE_AKSES` dan deploy versi baru bila kode bocor.
 - Kuota Apps Script akun Gmail biasa cukup untuk ratusan unggahan per hari.

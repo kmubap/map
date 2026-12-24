@@ -24,3 +24,8 @@ const salt = c.getRandomValues(new Uint8Array(16)), iv = c.getRandomValues(new U
 const ct = await c.subtle.encrypt({ name: 'AES-GCM', iv }, await kunci(KODE_BARU, salt, ITER, 'encrypt'), teks);
 writeFileSync(F, JSON.stringify({ v: 1, iter: ITER, salt: b64(salt), iv: b64(iv), ct: b64(ct) }));
 console.log('Selesai:', F);
+/* Paket untuk "Masuk Tanpa Kode" (lihat saja). Kuncinya terbuka di js/gerbang.js, jadi isinya bukan rahasia. */
+const kt = /TAMU_KUNCI='([^']+)'/.exec(readFileSync('js/gerbang.js', 'utf8'))[1], s2 = c.getRandomValues(new Uint8Array(16)), i2 = c.getRandomValues(new Uint8Array(12));
+const c2 = await c.subtle.encrypt({ name: 'AES-GCM', iv: i2 }, await kunci(kt, s2, 1000, 'encrypt'), teks);
+writeFileSync('data/peta.tamu.json', JSON.stringify({ v: 1, iter: 1000, salt: b64(s2), iv: b64(i2), ct: b64(c2) }));
+console.log('Selesai: data/peta.tamu.json');

@@ -386,3 +386,12 @@ details.sec>summary small{margin-left:auto;font-size:12px}
   .js .dtl{display:none}
   .hdr .btn{width:36px}
 }
+
+/* Mode lihat saja (masuk tanpa kode) */
+#bKode[hidden]{display:none}
+.fs{display:block;cursor:pointer;border-radius:10px;overflow:hidden}
+.fs img{display:block}
+.tamu body{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
+.tamu input,.tamu textarea{-webkit-user-select:text;user-select:text}
+.tamu .fs img,.tamu .gt img,.tamu .rel .sl{pointer-events:none;-webkit-user-drag:none;-webkit-touch-callout:none}
+@media print{.tamu .fs,.tamu .gt img,.tamu .rel{display:none!important}}

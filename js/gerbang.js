@@ -10,14 +10,16 @@
     var pt=await crypto.subtle.decrypt({name:'AES-GCM',iv:b64(pkg.iv)},key,b64(pkg.ct));
     return JSON.parse(new TextDecoder().decode(pt))}
   /* unduh data lebih dulu selagi kode diketik; kemajuan dipakai di layar muat */
-  var dl={p:0},PKG=null;
-  function load(){return PKG||(PKG=(async function(){
-    var r=await of('data/peta.enc.json',{cache:'no-store'});if(!r.ok)throw new Error('nofile');
+  var dl={p:0},PKG={};
+  /* Kunci paket tamu memang terbuka: mode lihat saja tidak memakai kode, jadi datanya bukan rahasia. Hanya agar tidak terbaca mentah oleh mesin pencari. */
+  var TAMU_KUNCI='webgis-lihat-saja';
+  function load(f){return PKG[f]||(PKG[f]=(async function(){
+    dl.p=0;var r=await of('data/'+f,{cache:'no-store'});if(!r.ok)throw new Error('nofile');
     var tot=+r.headers.get('content-length')||0,enc=r.headers.get('content-encoding');
     if(!r.body||!r.body.getReader){var j=await r.json();dl.p=1;return j}
     var rd=r.body.getReader(),ch=[],n=0;for(;;){var q=await rd.read();if(q.done)break;ch.push(q.value);n+=q.value.length;dl.p=Math.min(.97,n/(tot&&!enc?tot:630000))}
-    dl.p=1;return JSON.parse(await new Blob(ch).text())})().catch(function(x){PKG=null;throw x}))}
-  load().catch(function(){});
+    dl.p=1;return JSON.parse(await new Blob(ch).text())})().catch(function(x){PKG[f]=null;throw x}))}
+  load('peta.enc.json').catch(function(){});
   var css=`html.gl body>*:not(#gate){visibility:hidden!important}
 #gate{--gb:#0f1115;--gs:#1a1d22;--gi:#22262c;--gl:rgba(255,255,255,.14);--gh:#e5e7eb;--gm:#a5abb5;--ga:#3c83d6;--ge:#f87171;--gp:#2a2e35;--gw:#fff;position:fixed;inset:0;z-index:99999;display:grid;place-items:center;padding:24px;box-sizing:border-box;background:var(--gb);color:var(--gh);font-family:Geist,Roboto,system-ui,-apple-system,"Segoe UI",sans-serif;transition:opacity .45s ease,visibility .45s}
 #gate.li{--gb:#f6f7f8;--gs:#fff;--gi:#f3f4f6;--gl:#d1d5db;--gh:#1f232b;--gm:#4b5563;--ga:#1565c0;--ge:#b91c1c;--gp:#e5e7eb}
@@ -27,7 +29,7 @@
 #gate .g-lg img{height:64px;width:auto;display:block}
 #gate h1{font-size:34px;line-height:1.1;font-weight:650;letter-spacing:-.02em;margin:24px 0 0;color:var(--gh)}
 #gate .g-sb{font-size:14.5px;line-height:1.5;color:var(--gm);margin:8px 0 0;min-height:22px}
-#gate .g-st{position:relative;width:100%;height:132px;margin-top:26px;transition:height .35s ease}#gate.go1 .g-st{height:178px}#gate .g-st .g-ld{--w:min(600px,calc(100vw - 40px));right:auto;left:50%;width:var(--w);margin-left:calc(var(--w)/-2)}
+#gate .g-st{position:relative;width:100%;height:192px;margin-top:26px;transition:height .35s ease}#gate.go1 .g-st{height:178px}#gate .g-st .g-ld{--w:min(600px,calc(100vw - 40px));right:auto;left:50%;width:var(--w);margin-left:calc(var(--w)/-2)}
 #gate form,#gate .g-ld{position:absolute;inset:0;transition:opacity .3s ease,transform .3s ease,visibility .3s}
 #gate .g-f{position:relative}
 #gate input{width:100%;height:48px;padding:0 50px 0 16px;border-radius:10px;border:1px solid var(--gl);background:var(--gi);color:var(--gh);font:inherit;font-size:16px;transition:border-color .15s,box-shadow .15s}
@@ -38,6 +40,7 @@
 #gate .g-ey svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 #gate .g-go{margin-top:12px;width:100%;height:46px;border:0;border-radius:10px;background:var(--ga);color:#fff;font:inherit;font-size:15px;font-weight:600;cursor:pointer;transition:filter .15s}
 #gate .g-go:hover{filter:brightness(1.08)}#gate .g-go:disabled{opacity:.65;cursor:progress}
+#gate .g-tm{margin-top:10px;width:100%;height:46px;border:1px solid var(--gl);border-radius:10px;background:none;color:var(--gh);font:inherit;font-size:15px;font-weight:600;cursor:pointer;transition:background .15s}#gate .g-tm:hover{background:var(--gi)}#gate .g-tm:disabled{opacity:.65;cursor:progress}
 #gate button:focus-visible{outline:2px solid var(--ga);outline-offset:2px}
 #gate .g-er{color:var(--ge);font-size:13.5px;min-height:20px;margin-top:8px}
 #gate form.no .g-f{animation:gsh .36s ease}
@@ -67,6 +70,7 @@
 #gate .g-pr{display:flex;justify-content:space-between;gap:12px;margin-top:14px;font-size:14px;color:var(--gm)}
 #gate .g-pr b{color:var(--gh);font-weight:600;font-variant-numeric:tabular-nums}
 #gate.out{opacity:0;visibility:hidden}
+@media(max-height:500px){#gate{padding:12px}#gate .g-lg{padding:8px 14px}#gate .g-lg img{height:44px}#gate h1{font-size:24px;margin-top:12px}#gate .g-st{height:140px;margin-top:12px}#gate form{display:grid;grid-template-columns:1fr 1fr;gap:0 10px;align-content:start}#gate .g-f,#gate .g-er{grid-column:1/-1}#gate .g-go,#gate .g-tm{margin-top:10px}}
 @media(prefers-reduced-motion:reduce){#gate,#gate *{animation:none!important;transition:none!important}}`;
   document.documentElement.classList.add('gl');
   var st=document.createElement('style');st.textContent=css;document.head.appendChild(st);
@@ -88,9 +92,9 @@
       '<path class="g-l g-hl" d="'+PTH+'" stroke-width="2" transform="translate(0 -7.5)"/>'+j+house+wwtp+'</svg>'}
   function show(){
     var g=document.createElement('div');g.id='gate';try{if(localStorage.getItem('c05_tema')==='terang')g.className='li'}catch(_){}
-    g.innerHTML='<div class="g-bx"><div class="g-lg"><img src="img/logo_jo.png" width="147" height="64" alt="KMU-Abipraya Joint Operation"></div><h1>WEBGIS CWIS-05</h1><p class="g-sb" id="gate_s">Masukkan kode akses untuk membuka peta.</p><div class="g-st"><form autocomplete="off"><div class="g-f"><input type="password" id="gate_c" placeholder="Kode akses" aria-label="Kode akses" aria-describedby="gate_e" autofocus><button type="button" class="g-ey" aria-label="Tampilkan kode" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="2.8"/></svg></button></div><button type="submit" class="g-go">Buka</button><div class="g-er" id="gate_e" role="alert"></div></form><div class="g-ld" role="progressbar" aria-label="Memuat peta" aria-valuemin="0" aria-valuemax="100">'+pipe()+'<div class="g-pr"><span id="gate_t">Membuka data</span><b id="gate_n">0%</b></div></div></div></div>';
+    g.innerHTML='<div class="g-bx"><div class="g-lg"><img src="img/logo_jo.png" width="147" height="64" alt="KMU-Abipraya Joint Operation"></div><h1>WEBGIS CWIS-05</h1><p class="g-sb" id="gate_s">Masukkan kode akses untuk membuka peta.</p><div class="g-st"><form autocomplete="off"><div class="g-f"><input type="password" id="gate_c" placeholder="Kode akses" aria-label="Kode akses" aria-describedby="gate_e" autofocus><button type="button" class="g-ey" aria-label="Tampilkan kode" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="2.8"/></svg></button></div><button type="submit" class="g-go">Buka</button><button type="button" class="g-tm">Masuk Tanpa Kode</button><div class="g-er" id="gate_e" role="alert"></div></form><div class="g-ld" role="progressbar" aria-label="Memuat peta" aria-valuemin="0" aria-valuemax="100">'+pipe()+'<div class="g-pr"><span id="gate_t">Membuka data</span><b id="gate_n">0%</b></div></div></div></div>';
     document.body.appendChild(g);
-    var $=function(q){return g.querySelector(q)},f=$('form'),i=$('#gate_c'),e=$('#gate_e'),bt=$('.g-go'),ey=$('.g-ey'),L=$('.g-ld'),W=$('.g-m'),O=$('.g-pp');i.focus();
+    var $=function(q){return g.querySelector(q)},f=$('form'),i=$('#gate_c'),e=$('#gate_e'),bt=$('.g-go'),tm=$('.g-tm'),ey=$('.g-ey'),L=$('.g-ld'),W=$('.g-m'),O=$('.g-pp');i.focus();
     ey.addEventListener('click',function(){var on=i.type==='password';i.type=on?'text':'password';ey.setAttribute('aria-pressed',String(on));ey.setAttribute('aria-label',on?'Sembunyikan kode':'Tampilkan kode');i.focus()});
     var ready=function(){return !!window.__petaSiap};
     /* layar muat: air mengisi pipa mengikuti tahap pemuatan yang sebenarnya */
@@ -105,11 +109,16 @@
         if(cur>=1){clearInterval(iv);setTimeout(function(){g.classList.add('out');setTimeout(function(){g.remove()},rm?0:480)},420)}},33)}
     f.addEventListener('submit',async function(ev){ev.preventDefault();e.textContent='';f.classList.remove('no');
       if(!i.value){e.textContent='Isi kode akses dulu.';i.focus();return}
-      bt.disabled=true;var tk=setInterval(function(){bt.textContent=dl.p<1?'Mengunduh data '+Math.round(dl.p*100)+'%':'Memeriksa kode…'},120);bt.textContent=dl.p<1?'Mengunduh data…':'Memeriksa kode…';var msg='';
-      try{var pkg=await load();try{DATA=await decrypt(i.value,pkg)}catch(_){msg='Kode akses salah.'}}
+      bt.disabled=tm.disabled=true;var tk=setInterval(function(){bt.textContent=dl.p<1?'Mengunduh data '+Math.round(dl.p*100)+'%':'Memeriksa kode…'},120);bt.textContent=dl.p<1?'Mengunduh data…':'Memeriksa kode…';var msg='';
+      try{var pkg=await load('peta.enc.json');try{DATA=await decrypt(i.value,pkg)}catch(_){msg='Kode akses salah.'}}
       catch(x){msg=x&&x.message==='nofile'?'File data/peta.enc.json belum ada di repositori.':'Data gagal diunduh. Periksa koneksi lalu coba lagi.'}
-      clearInterval(tk);bt.disabled=false;bt.textContent='Buka';
+      clearInterval(tk);bt.disabled=tm.disabled=false;bt.textContent='Buka';
       if(msg){e.textContent=msg;void f.offsetWidth;f.classList.add('no');i.value='';i.focus();return}
-      run()})}
+      run()});
+    /* Masuk tanpa kode: mode lihat saja */
+    tm.addEventListener('click',async function(){e.textContent='';bt.disabled=tm.disabled=true;tm.textContent='Mengunduh data…';
+      var tk=setInterval(function(){tm.textContent=dl.p<1?'Mengunduh data '+Math.round(dl.p*100)+'%':'Membuka peta…'},120);
+      try{DATA=await decrypt(TAMU_KUNCI,await load('peta.tamu.json'));DATA.tamu=true;clearInterval(tk);tm.textContent='Masuk Tanpa Kode';run()}
+      catch(x){clearInterval(tk);bt.disabled=tm.disabled=false;tm.textContent='Masuk Tanpa Kode';e.textContent='Data gagal diunduh. Periksa koneksi lalu coba lagi.'}})}
   if(document.body)show();else document.addEventListener('DOMContentLoaded',show);
 })();

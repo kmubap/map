@@ -13,6 +13,18 @@ const HARI = ['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'], BLN = [
 const dTxt = (s, full) => { if (!s) return ''; const q = s.split('-').map(Number), w = new Date(Date.UTC(q[0], q[1] - 1, q[2])).getUTCDay(); return (full ? HARI[w] + ', ' : '') + q[2] + ' ' + (full ? BLN[q[1] - 1] : BLN[q[1] - 1].slice(0, 3)) + ' ' + q[0]; };
 const jam = w => { const d = new Date(w); return isNaN(d) ? '' : d.toLocaleTimeString('id-ID', {timeZone: C.TZ, hour: '2-digit', minute: '2-digit', hour12: false}).replace('.', ':'); };
 const drv = (id, w) => 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(id) + '&sz=w' + w;
+/* Mode lihat saja (masuk tanpa kode): tanpa unggah dan tanpa download; foto tidak bisa diklik kanan, disalin, ditarik, atau dicetak. */
+let TAMU = false;
+/* Foto kecil. Saat mode lihat saja gambar dibungkus agar klik/tekan lama tidak pernah mengenai gambarnya. */
+const fImg = (p, w, atr) => { const im = '<img src="' + drv(p.id, w) + '" alt="" loading="lazy" referrerpolicy="no-referrer"'; return TAMU ? '<span class="fs" ' + atr + '>' + im + ' draggable="false"></span>' : im + ' ' + atr + '>'; };
+function modeTamu() {
+  TAMU = true; document.documentElement.classList.add('tamu');
+  TOUR[3] = ['Mode lihat saja', 'Anda masuk tanpa kode, jadi foto hanya dapat dilihat. Untuk mengunggah atau mengunduh foto, tekan tombol Lihat saja di peta lalu masuk dengan kode akses.'];
+  $('bFoto').remove(); $('lbD').remove(); $('bKode').hidden = false; $('bKode').onclick = () => location.reload();
+  const tolak = e => { if (!e.target.closest || !e.target.closest('input,textarea')) e.preventDefault(); };
+  ['contextmenu', 'dragstart', 'copy', 'cut'].forEach(n => document.addEventListener(n, tolak, true));
+  document.addEventListener('keydown', e => { if ((e.ctrlKey || e.metaKey) && ['s', 'p'].includes(e.key.toLowerCase())) { e.preventDefault(); toast('Mode lihat saja: foto tidak dapat disimpan atau dicetak'); } }, true);
+}
 const mob = () => matchMedia('(max-width:820px),(max-height:500px)').matches;
 let tT; const toast = t => { const e = $('toast'); e.textContent = t; e.classList.add('on'); clearTimeout(tT); tT = setTimeout(() => e.classList.remove('on'), 3200); };
 
@@ -92,7 +104,7 @@ const nearZoomR = () => map.getZoom() >= 18 ? 6 : map.getZoom() >= 16.5 ? 4.5 : 
 /* ---------- Data ---------- */
 const getJSON = name => window.DATA_INLINE && window.DATA_INLINE[name] ? Promise.resolve(window.DATA_INLINE[name]) : fetch('data/' + name + '.geojson', {cache: 'no-cache'}).then(r => { if (!r.ok) throw new Error(name); return r.json(); });
 
-(window.GATE || Promise.resolve(null)).then(d => { if (d) { window.DATA_INLINE = d; C.FOTO_URL = d.foto_url || C.FOTO_URL; map.invalidateSize(); } return Promise.all(['pipa', 'manhole', 'sr_rencana'].map(n => getJSON(n).catch(() => ({type: 'FeatureCollection', features: []})))); }).then(([p, m, s]) => {
+(window.GATE || Promise.resolve(null)).then(d => { if (d) { if (d.tamu) modeTamu(); window.DATA_INLINE = d; C.FOTO_URL = d.foto_url || C.FOTO_URL; map.invalidateSize(); } return Promise.all(['pipa', 'manhole', 'sr_rencana'].map(n => getJSON(n).catch(() => ({type: 'FeatureCollection', features: []})))); }).then(([p, m, s]) => {
   PIPA = p; MH = m; SR = s;
   buildMh(); buildPipa(); buildSr(); buildLayers(); legend(); ringkas(); fillLists(); bmReady = true; window.__petaSiap = true;
   if (C.FOTO_URL) { loadFoto(); } else { $('bFoto').title = 'Fitur foto belum aktif (FOTO_URL kosong di js/config.js)'; }
@@ -189,8 +201,8 @@ function popTitik(o) {
   }
   h += '<tr><td>' + (o.t === 'pipa' ? 'Titik tengah' : 'Koordinat') + '</td><td>' + o.ll[0].toFixed(6) + ', ' + o.ll[1].toFixed(6) + '</td></tr></table>';
   const pair = new Set([o.id]); window.__plist = FOTOS.filter(p => { const l = fLink(p); return l && pair.has(l.id); }).sort(fSort); const ph = window.__plist;
-  if (ph.length) h += '<div class="sm" style="margin-top:6px">' + ph.length + ' foto dokumentasi</div><div class="ph">' + ph.slice(0, 8).map(p => '<img src="' + drv(p.id, 200) + '" alt="" loading="lazy" referrerpolicy="no-referrer" data-lb="__p" data-fid="' + esc(p.id) + '">').join('') + '</div>';
-  h += '<div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap"><button class="btn sm" data-up="' + esc(o.id) + '"><svg class="s" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4zM12 16.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z"/></svg>Unggah foto ' + (o.t === 'pipa' ? 'ruas ini' : 'titik ini') + '</button><a class="btn sm" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=' + o.ll[0] + ',' + o.ll[1] + '">Navigasi</a></div>';
+  if (ph.length) h += '<div class="sm" style="margin-top:6px">' + ph.length + ' foto dokumentasi</div><div class="ph">' + ph.slice(0, 8).map(p => fImg(p, 200, 'data-lb="__p" data-fid="' + esc(p.id) + '"')).join('') + '</div>';
+  h += '<div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap">' + (TAMU ? '' : '<button class="btn sm" data-up="' + esc(o.id) + '"><svg class="s" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4zM12 16.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z"/></svg>Unggah foto ' + (o.t === 'pipa' ? 'ruas ini' : 'titik ini') + '</button>') + '<a class="btn sm" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=' + o.ll[0] + ',' + o.ll[1] + '">Navigasi</a></div>';
   return h;
 }
 map.on('popupopen', e => {
@@ -323,7 +335,7 @@ function aktivitas(all, vis) {
 $('actList').addEventListener('click', e => { const b = e.target.closest('[data-j]'); if (!b) return; fJ = fJ === b.dataset.j ? null : b.dataset.j; renderFoto(); });
 function popGps(o) {
   window.__glist = o.list;
-  return '<h4>Foto di titik GPS</h4><div class="sm">' + o.ll[0].toFixed(6) + ', ' + o.ll[1].toFixed(6) + ' · ' + o.list.length + ' foto</div><div class="ph">' + o.list.slice(0, 8).map(p => '<img src="' + drv(p.id, 200) + '" alt="" loading="lazy" referrerpolicy="no-referrer" data-lb="__g" data-fid="' + esc(p.id) + '">').join('') + '</div>';
+  return '<h4>Foto di titik GPS</h4><div class="sm">' + o.ll[0].toFixed(6) + ', ' + o.ll[1].toFixed(6) + ' · ' + o.list.length + ' foto</div><div class="ph">' + o.list.slice(0, 8).map(p => fImg(p, 200, 'data-lb="__g" data-fid="' + esc(p.id) + '"')).join('') + '</div>';
 }
 
 /* ----- Lightbox ----- */
@@ -354,7 +366,7 @@ function relUsap(st, pindah, banyak) {
 }
 function lbShow(i, arah) {
   lbI = (i + lbL.length) % lbL.length; const p = lbL[lbI], l = fLink(p);
-  relTampil($('lbS'), drv(p.id, 1600), arah || 0, p.d || 'Foto dokumentasi', drv(p.id, 400)); $('lbH').textContent = p.d || 'Tanpa keterangan';
+  relTampil($('lbS'), drv(p.id, TAMU ? 1200 : 1600), arah || 0, p.d || 'Foto dokumentasi', drv(p.id, 400)); $('lbH').textContent = p.d || 'Tanpa keterangan';
   $('lbM').innerHTML = '<span class="chip">' + esc(dTxt(p.day, true)) + ' · ' + jam(p.w) + '</span>' + (l ? '<span class="chip">' + esc(l.id) + '</span>' : '') + (p.j ? '<span class="chip">' + esc(p.j) + '</span>' : '') + tagOrang(p.n) + (p.a ? '<span class="chip">±' + esc(p.a) + ' m</span>' : '');
   $('lbC').textContent = (lbI + 1) + ' / ' + lbL.length; lbNow = p;
   $('lbP').disabled = $('lbN').disabled = lbL.length < 2;
@@ -388,7 +400,7 @@ function baruRender() {
   $('baruL').innerHTML = window.__bgroups.length ? window.__bgroups.map((o, gi) => {
     const ids = [...new Set(o.list.map(p => (fLink(p) || {}).id).filter(Boolean))], ts = o.list.map(p => jam(p.w)).filter(Boolean).sort();
     return '<div class="k"><div class="kh"><b>' + esc(o.d || 'Tanpa keterangan') + '</b><span>' + dTxt(o.day, true) + (ts.length ? ' · ' + ts[0] + (ts[ts.length - 1] !== ts[0] ? '–' + ts[ts.length - 1] : '') : '') + ' · ' + esc(ids.join(', ') || 'titik GPS') + ' · ' + [...new Map(o.list.map(p => [fNorm(p.n), p.n])).values()].map(tagOrang).join(' ') + ' · ' + o.list.length + ' foto</span></div><div class="ph">' +
-      o.list.slice(0, 8).map((p, i) => '<img src="' + drv(p.id, 240) + '" alt="" loading="lazy" referrerpolicy="no-referrer" data-g="' + gi + '" data-i="' + i + '">').join('') + '</div>' + (ids[0] ? '<button class="btn sm" style="margin-top:6px" data-go="' + esc(ids[0]) + '">Lihat di peta</button>' : '') + '</div>';
+      o.list.slice(0, 8).map((p, i) => fImg(p, 240, 'data-g="' + gi + '" data-i="' + i + '"')).join('') + '</div>' + (ids[0] ? '<button class="btn sm" style="margin-top:6px" data-go="' + esc(ids[0]) + '">Lihat di peta</button>' : '') + '</div>';
   }).join('') : '<p class="sm">Belum ada foto pada rentang tanggal ini. Ubah tanggal/rentang di bar atas peta.</p>';
 }
 $('baruL').addEventListener('click', e => {
@@ -457,6 +469,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('gal').
 let fFiles = [], fGps = null, fBusy = false;
 const WM_LOGO = new Image(); WM_LOGO.src = 'img/logo_jo.png';
 function openUp(id) {
+  if (TAMU) { toast('Mode lihat saja: masuk dengan kode akses untuk mengunggah foto'); return; }
   if (!C.FOTO_URL) { toast('Fitur foto belum aktif. Isi FOTO_URL di js/config.js (lihat panduan setup).'); return; }
   map.closePopup(); if (mOn) msrSet(false);
   const t = ymd(new Date()); $('fTgl').max = t; $('fTgl').min = dPlus(t, -60); $('fTgl').value = t;
@@ -598,7 +611,7 @@ function pvTutup() { pvN++; $('pv').hidden = true; $('pvS').innerHTML = ''; if (
 $('pvP').onclick = () => pvShow(pvI - 1, -1); $('pvM').onclick = () => pvShow(pvI + 1, 1); relUsap($('pvS'), s => { pvShow(pvI + s, s); }, () => fFiles.length > 1); $('pvX').onclick = pvTutup;
 $('pvH').onclick = () => { fFiles.splice(pvI, 1); fThumbs(); pvShow(Math.min(pvI, fFiles.length - 1)); };
 async function fKirim() {
-  if (fBusy) return;
+  if (fBusy || TAMU) return;
   const m = $('fMsg'), nama = $('fNama').value.trim(), pin = $('fPin').value.trim(), tg = $('fTgl').value, src = (document.querySelector('input[name=fsrc]:checked') || {}).value, q = fTitik();
   const ket = $('fKet').value.trim(), jenis = $('fJenis').value;
   if (!nama) { m.textContent = 'Isi nama kontributor.'; return; }
