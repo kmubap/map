@@ -218,6 +218,12 @@ details.sec>summary small{margin-left:auto;font-size:12px}
 .lbm b{font-family:var(--fd);font-size:16px}
 .lbm .chip{background:rgb(255 255 255 / .08);color:#e5e7eb}
 .lbn{display:flex;gap:6px;flex-wrap:wrap;justify-content:center;color:#c9cdd4;align-items:center}
+.lbn span{min-width:52px;text-align:center;font-variant-numeric:tabular-nums}
+.lbn .btn{width:44px;height:44px;padding:0;justify-content:center}
+.lbn .s{width:21px;height:21px}
+#lbD{margin-left:10px}
+#lbD.muat .s{animation:unduh .7s ease-in-out infinite alternate}
+@keyframes unduh{to{transform:translateY(4px)}}
 .lbn .btn{background:rgb(255 255 255 / .08);color:#e5e7eb;box-shadow:inset 0 0 0 1px rgb(255 255 255 / .14)}
 #toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%) translateY(30px);opacity:0;z-index:3000;background:var(--pop);color:var(--head);padding:10px 16px;border-radius:999px;font-size:13px;font-weight:500;transition:.3s cubic-bezier(.22,1,.36,1);pointer-events:none;max-width:90vw;text-align:center;box-shadow:0 0 0 1px var(--hair),var(--drop-pop);}
 #toast.on{opacity:1;transform:translateX(-50%) translateY(0)}

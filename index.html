@@ -8,9 +8,9 @@
 <link rel="icon" href="img/logo_jo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
-<link rel="stylesheet" href="css/style.css?v=20261225d">
+<link rel="stylesheet" href="css/style.css?v=20261225e">
 <script>try{if(localStorage.getItem('c05_tema')==='terang')document.documentElement.dataset.tema='terang'}catch(e){}</script>
-<script src="js/gerbang.js?v=20261225d"></script>
+<script src="js/gerbang.js?v=20261225e"></script>
 </head>
 <body>
 <header id="hd">
@@ -95,7 +95,7 @@
       <div class="fb"><button class="btn pri" id="fCam" type="button"><svg class="s" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4zM12 16.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z"/></svg>Ambil foto (kamera)</button><button class="btn" id="fGal" type="button"><svg class="s" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM4 16l4.5-4.5 4 4L15 13l5 4.5M15.5 9.5h.01"/></svg>Pilih dari galeri</button></div>
       <input type="file" id="fFc" accept="image/*" capture="environment" hidden>
       <input type="file" id="fFg" accept="image/*" multiple hidden>
-      <p class="sm">Foto dari kamera diberi watermark otomatis (logo, hari, tanggal, jam, koordinat, kegiatan).</p>
+      <p class="sm">Foto dari kamera diberi watermark otomatis (logo, lokasi, koordinat, pekerjaan, tanggal, jam, nama petugas).</p>
       <div class="th" id="fTh"></div>
       <div class="loc">
         <b>Lokasi foto</b> <button class="btn sm" id="fRe" type="button">Ambil ulang GPS</button>
@@ -134,7 +134,7 @@
   <div class="lbw">
     <img id="lbI" alt="">
     <div class="lbm"><b id="lbH"></b><div id="lbM"></div></div>
-    <div class="lbn"><button class="btn" id="lbP" type="button">‹ Sebelumnya</button><span id="lbC"></span><a class="btn" id="lbD" target="_blank" rel="noopener">Buka di Drive</a><button class="btn" id="lbN" type="button">Berikutnya ›</button><button class="btn" id="lbX" type="button">Tutup</button></div>
+    <div class="lbn"><button class="btn" id="lbP" type="button" aria-label="Foto sebelumnya" title="Foto sebelumnya"><svg class="s" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><span id="lbC"></span><button class="btn" id="lbN" type="button" aria-label="Foto berikutnya" title="Foto berikutnya"><svg class="s" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button><button class="btn" id="lbD" type="button" aria-label="Download foto" title="Download foto"><svg class="s" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></svg></button><button class="btn" id="lbX" type="button" aria-label="Tutup" title="Tutup"><svg class="s" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   </div>
 </div>
 
@@ -150,7 +150,7 @@
 <div id="toast" role="status" aria-live="polite"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
-<script src="js/config.js?v=20261225d"></script>
-<script src="js/app.js?v=20261225d"></script>
+<script src="js/config.js?v=20261225e"></script>
+<script src="js/app.js?v=20261225e"></script>
 </body>
 </html>

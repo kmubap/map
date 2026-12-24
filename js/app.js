@@ -304,11 +304,24 @@ function lbShow(i) {
   lbI = (i + lbL.length) % lbL.length; const p = lbL[lbI], l = fLink(p);
   $('lbI').src = drv(p.id, 1600); $('lbH').textContent = p.d || 'Tanpa keterangan';
   $('lbM').innerHTML = '<span class="chip">' + esc(dTxt(p.day, true)) + ' · ' + jam(p.w) + '</span>' + (l ? '<span class="chip">' + esc(l.id) + '</span>' : '') + (p.j ? '<span class="chip">' + esc(p.j) + '</span>' : '') + '<span class="chip">' + esc(p.n) + '</span>' + (p.a ? '<span class="chip">±' + esc(p.a) + ' m</span>' : '');
-  $('lbC').textContent = (lbI + 1) + ' / ' + lbL.length; $('lbD').href = 'https://drive.google.com/file/d/' + encodeURIComponent(p.id) + '/view';
+  $('lbC').textContent = (lbI + 1) + ' / ' + lbL.length; lbNow = p;
   $('lbP').disabled = $('lbN').disabled = lbL.length < 2;
 }
 function lbOpen(l, i) { if (!l.length) return; lbL = l.slice(); $('lb').hidden = false; lbShow(i); }
 $('lbP').onclick = () => lbShow(lbI - 1); $('lbN').onclick = () => lbShow(lbI + 1); $('lbX').onclick = () => { $('lb').hidden = true; };
+/* Unduh foto ukuran asli langsung ke perangkat; bila gagal, pakai tautan unduh Google Drive. */
+let lbNow = null;
+$('lbD').onclick = async () => {
+  const p = lbNow, b = $('lbD'); if (!p || b.disabled) return; b.disabled = true; b.classList.add('muat');
+  const a = document.createElement('a'); let u = '';
+  try {
+    const r = await fetch('https://lh3.googleusercontent.com/d/' + encodeURIComponent(p.id) + '=s0'); if (!r.ok) throw 0;
+    const bl = await r.blob(); if (!/^image\//.test(bl.type)) throw 0;
+    u = URL.createObjectURL(bl); a.href = u; a.download = ['CWIS-05', p.tg, p.k || 'GPS', String(p.id).slice(-5)].join('_').replace(/[^\w.-]+/g, '-') + (bl.type === 'image/png' ? '.png' : '.jpg');
+  } catch (e) { a.href = 'https://drive.google.com/uc?export=download&id=' + encodeURIComponent(p.id); a.target = '_blank'; a.rel = 'noopener'; }
+  document.body.append(a); a.click(); a.remove(); if (u) setTimeout(() => URL.revokeObjectURL(u), 30000);
+  b.disabled = false; b.classList.remove('muat');
+};
 $('lb').addEventListener('click', e => { if (e.target === $('lb')) $('lb').hidden = true; });
 document.addEventListener('keydown', e => { if ($('lb').hidden) return; if (e.key === 'Escape') $('lb').hidden = true; else if (e.key === 'ArrowLeft') lbShow(lbI - 1); else if (e.key === 'ArrowRight') lbShow(lbI + 1); });
 
@@ -334,7 +347,7 @@ $('baruX').onclick = () => { $('baru').hidden = true; };
 
 /* ----- Unggah foto ----- */
 let fFiles = [], fGps = null, fBusy = false;
-const WM_LOGO = new Image(); WM_LOGO.src = 'img/logo_jo.png';
+const WM_KMU = new Image(), WM_ABI = new Image(); WM_KMU.src = 'img/logo_kmu.png'; WM_ABI.src = 'img/logo_abi.png';
 function openUp(id) {
   if (!C.FOTO_URL) { toast('Fitur foto belum aktif. Isi FOTO_URL di js/config.js (lihat panduan setup).'); return; }
   map.closePopup(); if (mOn) msrSet(false);
@@ -405,26 +418,59 @@ async function fKecil(file, wm) {
   let bm; try { bm = await createImageBitmap(file, {imageOrientation: 'from-image'}); } catch (e) { bm = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = URL.createObjectURL(file); }); }
   const w = bm.width || bm.naturalWidth, h = bm.height || bm.naturalHeight, k = Math.min(1, C.FOTO_SISI_PX / Math.max(w, h)), c = document.createElement('canvas');
   c.width = Math.round(w * k); c.height = Math.round(h * k); c.getContext('2d').drawImage(bm, 0, 0, c.width, c.height);
-  if (wm) wmGambar(c, wm);
+  if (wm) { try { await Promise.all([document.fonts.load('700 30px Geist'), document.fonts.load('500 30px Geist')]); } catch (e) {} wmGambar(c, wm); }
   const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', .85));
   return await new Promise((ok, no) => { const fr = new FileReader(); fr.onload = () => ok(String(fr.result).split(',')[1]); fr.onerror = no; fr.readAsDataURL(blob); });
 }
-function wrapTxt(g, t, maxW) { const out = []; let line = ''; String(t).split(/\s+/).forEach(w => { const s = line ? line + ' ' + w : w; if (g.measureText(s).width > maxW && line) { out.push(line); line = w; } else line = s; }); if (line) out.push(line); return out; }
+/* Lokasi di watermark: titik yang diisi petugas, kalau kosong manhole terdekat dalam radius kait. */
+function wmLokasi(q, gps) {
+  const nm = o => o.t === 'pipa' && o.dari && o.ke ? o.dari + ' – ' + o.ke : o.id;
+  if (q) return nm(q) + ', ' + C.WILAYAH;
+  let r = null, best = C.RADIUS_KAIT_M; if (gps) { const g = L.latLng(gps.lat, gps.lng); byId.forEach(o => { if (o.t !== 'mh') return; const d = g.distanceTo(o.ll); if (d < best) { best = d; r = o; } }); }
+  return (r ? 'Dekat ' + r.id + ', ' : '') + C.WILAYAH;
+}
+/* Watermark: pita penuh di tepi bawah foto (logo · lokasi & pekerjaan · waktu & kontributor).
+   Ukuran memakai satuan rancangan selebar 1672, lalu diskalakan ke lebar foto. */
 function wmGambar(c, wm) {
-  const g = c.getContext('2d'), W = c.width, H = c.height, u = Math.min(W, H) / 100, fs = Math.max(11, Math.round(u * 2.1)), pad = Math.round(u * 2), lh = Math.round(fs * 1.32), F = ' system-ui,-apple-system,"Segoe UI",Roboto,sans-serif';
-  const t = wm.t, hari = t.toLocaleDateString('id-ID', {weekday: 'long', timeZone: C.TZ}), tgl = t.toLocaleDateString('id-ID', {day: 'numeric', month: 'long', year: 'numeric', timeZone: C.TZ}), jm = t.toLocaleTimeString('id-ID', {hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone: C.TZ}).replace(/\./g, ':');
-  if (WM_LOGO.complete && WM_LOGO.naturalWidth) { const lw = Math.round(u * 16), lhh = Math.round(lw * WM_LOGO.naturalHeight / WM_LOGO.naturalWidth), r = Math.round(u * .9); g.fillStyle = 'rgba(255,255,255,.25)'; g.beginPath(); (g.roundRect ? g.roundRect(pad - r, pad - r, lw + 2 * r, lhh + 2 * r, r) : g.rect(pad - r, pad - r, lw + 2 * r, lhh + 2 * r)); g.fill(); g.drawImage(WM_LOGO, pad, pad, lw, lhh); }
-  const maxW = W - pad * 2; g.font = '500 ' + fs + 'px' + F;
-  const rows = [{t: hari + ', ' + tgl + ' · ' + jm + ' WIB', b: 1}];
-  rows.push({t: wm.gps ? 'Koordinat ' + wm.gps.lat.toFixed(6) + ', ' + wm.gps.lng.toFixed(6) + (wm.gps.acc ? ' (±' + wm.gps.acc + ' m)' : '') : 'Koordinat tidak tersedia'});
-  if (wm.id) rows.push({t: 'Titik: ' + wm.id});
-  wrapTxt(g, 'Kegiatan: ' + (wm.keg || '-'), maxW).slice(0, 3).forEach(x => rows.push({t: x}));
-  rows.push({t: 'CWIS-05 Genuk A · KMU–Abipraya JO', s: 1});
-  const boxH = rows.length * lh + pad * 1.6, grd = g.createLinearGradient(0, H - boxH - pad * 2, 0, H);
-  grd.addColorStop(0, 'rgba(0,0,0,0)'); grd.addColorStop(.35, 'rgba(0,0,0,.55)'); grd.addColorStop(1, 'rgba(0,0,0,.75)'); g.fillStyle = grd; g.fillRect(0, H - boxH - pad * 2, W, boxH + pad * 2);
-  let y = H - pad - (rows.length - 1) * lh; g.textBaseline = 'alphabetic'; g.shadowColor = 'rgba(0,0,0,.6)'; g.shadowBlur = Math.round(u * .5);
-  rows.forEach(r => { g.font = (r.b ? '700 ' : '500 ') + Math.round(r.s ? fs * .82 : fs) + 'px' + F; g.fillStyle = r.b ? '#ffd43b' : r.s ? 'rgba(255,255,255,.82)' : '#fff'; g.fillText(r.t, pad, y, maxW); y += lh; });
-  g.shadowBlur = 0;
+  const g = c.getContext('2d'), W = 1672, k = c.width / W, F = 'Geist,Arial,"Helvetica Neue",Roboto,sans-serif', KN = '#ffd200', PT = '#fff';
+  const fnt = (px, b) => b + ' ' + px + 'px ' + F;
+  const muat = (t, x, y, maxW, px, b, warna) => { let s = px; g.font = fnt(s, b); const w = g.measureText(t).width; if (w > maxW) { s = Math.max(px * .72, px * maxW / w); g.font = fnt(s, b); } while (g.measureText(t).width > maxW && t.length > 2) t = t.replace(/…$/, '').slice(0, -1).trimEnd() + '…'; g.fillStyle = warna; g.fillText(t, x, y); };
+  const bungkus = (t, maxW, n) => { const out = []; let s = ''; for (const w of t.split(/\s+/)) { const u = s ? s + ' ' + w : w; if (g.measureText(u).width > maxW && s) { out.push(s); s = w; } else s = u; } if (s) out.push(s); if (out.length > n) { out.length = n; out[n - 1] += ' …'; } return out; };
+  g.save(); g.scale(k, k); g.textBaseline = 'alphabetic';
+  g.font = fnt(23, 500); const ket = wm.ket ? bungkus(wm.ket, 480, 2) : [];
+  const H = 196 + ket.length * 29, y0 = c.height / k - H, dx = H * .47;
+  g.translate(0, y0);
+  // dasar biru
+  const bg = g.createLinearGradient(300, 0, W, 0); bg.addColorStop(0, '#001d63'); bg.addColorStop(.6, '#001f6b'); bg.addColorStop(1, '#0b4bb3'); g.fillStyle = bg; g.fillRect(0, 0, W, H);
+  // siluet pipa beton di kanan
+  g.save(); g.beginPath(); g.rect(1300, 0, W - 1300, H); g.clip(); g.globalAlpha = .3;
+  [[1530, H - 48, 46], [1628, H - 48, 46], [1579, H - 132, 46], [1677, H - 132, 46]].forEach(([x, y, r]) => { g.fillStyle = '#00164d'; g.beginPath(); g.arc(x, y, r * .8, 0, 7); g.fill(); g.strokeStyle = '#7fb0ee'; g.lineWidth = r * .28; g.beginPath(); g.arc(x, y, r * .86, 0, 7); g.stroke(); });
+  g.restore();
+  const poli = (w, ...p) => { g.fillStyle = w; g.beginPath(); p.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.fill(); };
+  poli(KN, [W - 82, H], [W - 52, H], [W, H - 110], [W, H - 166]);
+  // blok logo
+  poli('#fff', [0, 0], [302, 0], [302 + dx, H], [0, H]); poli(KN, [298, 0], [320, 0], [320 + dx, H], [298 + dx, H]);
+  const cy = H / 2; if (WM_KMU.naturalWidth) g.drawImage(WM_KMU, 18, cy - 60, 120, 120); if (WM_ABI.naturalWidth) g.drawImage(WM_ABI, 168, cy - 60, 133, 120);
+  g.fillStyle = '#0b1f66'; g.fillRect(151, cy - 60, 3, 120);
+  // garis pembagi
+  g.fillStyle = PT; g.fillRect(1051, 13, 4, H - 26); g.fillRect(410, 98, 608, 2); g.fillRect(1087, 109, 331, 2); g.fillRect(480, 15, 3, 67);
+  // ikon
+  const ik = (d, x, y, s, isi) => { g.save(); g.translate(x, y); g.scale(s / 24, s / 24); const p = new Path2D(d); if (isi) { g.fillStyle = PT; g.fill(p, 'evenodd'); } else { g.strokeStyle = PT; g.lineWidth = 2.2; g.lineCap = g.lineJoin = 'round'; g.stroke(p); } g.restore(); };
+  ik('M12 1a8 8 0 0 0-8 8c0 5.6 8 14 8 14s8-8.4 8-14a8 8 0 0 0-8-8zM12 5.8a3.2 3.2 0 1 1 0 6.4a3.2 3.2 0 1 1 0-6.4z', 395, 13, 70, 1);
+  ik('M9.5 4.5h5v7h1.2V5.3A7.5 7.5 0 0 1 19.7 12v3H4.3v-3a7.5 7.5 0 0 1 4-6.700v6.200h1.200zM2.500 16.500h19v2.600h-19z', 454, 112, 66, 1);
+  ik('M7 1.800v4M17 1.800v4M3.500 4.500h17v16h-17zM3.500 9.500h17M8 13.500h.01M12 13.500h.01M16 13.500h.01M8 17h.01M12 17h.01M16 17h.01', 1097, 9, 42);
+  ik('M12 21.500a9.500 9.500 0 1 0 0-19a9.500 9.500 0 0 0 0 19zM12 7v5.200l3.500 2', 1097, 60, 42);
+  ik('M8 4.500h8l1.600 3H21a1.500 1.500 0 0 1 1.500 1.500v10a1.500 1.500 0 0 1-1.500 1.500H3A1.500 1.500 0 0 1 1.500 19V9A1.500 1.500 0 0 1 3 7.500h3.400zM12 9.200a4.600 4.600 0 1 0 0 9.200a4.600 4.600 0 1 0 0-9.200zM12 11.600a2.200 2.200 0 1 1 0 4.400a2.200 2.200 0 1 1 0-4.400z', 1095, 125, 50, 1);
+  // teks
+  const t = wm.t, tgl = t.toLocaleDateString('id-ID', {day: 'numeric', month: 'long', year: 'numeric', timeZone: C.TZ}), jam = t.toLocaleTimeString('id-ID', {hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone: C.TZ}).replace(/\./g, ':');
+  const arah = (v, p, n) => Math.abs(v).toFixed(6) + '° ' + (v < 0 ? n : p);
+  muat(wm.lokasi, 499, 40, 530, 30, 700, PT);
+  muat(wm.gps ? arah(wm.gps.lat, 'N', 'S') + ', ' + arah(wm.gps.lng, 'E', 'W') + (wm.gps.acc ? ' (±' + wm.gps.acc + ' m)' : '') : 'Koordinat tidak tersedia', 499, 80, 530, 27, 500, PT);
+  muat('Pekerjaan:', 540, 138, 480, 25, 700, KN); muat(wm.jenis || '-', 540, 172, 495, 27, 700, PT);
+  g.font = fnt(23, 500); g.fillStyle = PT; ket.forEach((s, i) => g.fillText(s, 540, 202 + i * 29));
+  muat(tgl, 1180, 41, 400, 30, 700, PT); muat(jam + ' WIB', 1180, 90, 400, 30, 700, PT);
+  muat('Kontributor:', 1180, 145, 400, 25, 700, KN); muat(wm.nama || '-', 1180, 176, 400, 25, 700, PT);
+  g.restore();
 }
 async function fKirim() {
   if (fBusy) return;
@@ -451,7 +497,7 @@ async function fKirim() {
       if (src === 'id') { pt = {lat: q.ll[0], lng: q.ll[1]}; sumber = 'titik ' + q.id; }
       else if (src === 'exif') { const ex = await exifGps(f0); if (ex) { pt = ex; sumber = 'exif'; } else if (q) { pt = {lat: q.ll[0], lng: q.ll[1]}; sumber = 'titik ' + q.id + ' (EXIF kosong)'; } else if (fGps) { pt = fGps; akur = fGps.acc; sumber = 'gps (EXIF kosong)'; } else throw new Error('Foto "' + f0.name + '" tidak punya GPS di EXIF. Isi ID titik atau pakai GPS.'); }
       else { const g = f0._gps || fGps; pt = g; akur = g.acc; sumber = 'gps'; }
-      const wm = f0._cam ? {t: f0._t, gps: f0._gps || (src === 'gps' ? fGps : null), keg: jenis + (ket ? ' — ' + ket : ''), id: q ? q.id : ''} : null;
+      const wm = f0._cam ? {t: f0._t, gps: f0._gps || (src === 'gps' ? fGps : null), jenis, ket, nama, lokasi: wmLokasi(q, f0._gps || (src === 'gps' ? fGps : null))} : null;
       const b64 = await fKecil(f0, wm);
       pgKirim(i, total, b64.length);
       const j = await fPost({kode_akses: pin, nama, kode: q ? q.id : '', tanggal: tg, jenis, keterangan: ket, lat: pt.lat, lng: pt.lng, akurasi: akur, sumber, foto: b64});

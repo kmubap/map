@@ -23,6 +23,7 @@ window.CFG = {
     '#767676': 'Pipa layer abu-abu'
   },
 
+  WILAYAH: 'Genuk, Kota Semarang', // nama wilayah di watermark foto
   RADIUS_KAIT_M: 25,            // foto tanpa ID dikaitkan ke manhole/SR terdekat dalam radius ini (meter)
   FOTO_MAKS: 10,                // jumlah foto maksimal per sekali unggah
   FOTO_SISI_PX: 1600,           // foto diperkecil sampai sisi terpanjang segini sebelum diunggah
