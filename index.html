@@ -11,9 +11,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="WEBGIS CWIS-05"><meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
-<link rel="stylesheet" href="css/style.css?v=20261225i">
+<link rel="stylesheet" href="css/style.css?v=20261225j">
 <script>try{if(localStorage.getItem('c05_tema')==='terang')document.documentElement.dataset.tema='terang'}catch(e){}</script>
-<script src="js/gerbang.js?v=20261225i"></script>
+<script src="js/gerbang.js?v=20261225j"></script>
 </head>
 <body>
 <header id="hd">
@@ -21,6 +21,7 @@
   <div class="hdr">
     <span class="upd" id="upd"></span>
     <button class="btn" id="bPanduan" type="button" aria-label="Panduan"><svg class="s" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.7 9.3a2.4 2.4 0 1 1 3.3 2.2c-.7.3-1 .8-1 1.5M12 16.5v.1"/></svg><span class="tx">Panduan</span></button>
+    <button class="btn" id="bGaleri" type="button" aria-label="Galeri foto" title="Galeri foto"><svg class="s" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"/></svg><span class="tx">Galeri</span></button>
     <button class="btn" id="bPanel" type="button" aria-label="Panel" aria-pressed="true"><svg class="s" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM10 5v14"/></svg><span class="tx">Panel</span></button>
     <button class="btn ic" id="bPasang" type="button" aria-label="Pasang sebagai aplikasi" title="Pasang sebagai aplikasi" hidden><svg class="s" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2.5h10v19H7zM12 7v7M9 11.5l3 3 3-3M11 18.5h2"/></svg></button>
     <button class="btn ic" id="bTema" type="button" aria-label="Ganti tema terang/gelap" title="Tema terang/gelap"><svg class="s" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
@@ -49,6 +50,13 @@
     </div>
 
     <div class="sec">
+      <h2><span class="hic"><svg class="s" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4h10v5a5 5 0 0 1-10 0zM7 5H3.500v1.500A3.500 3.500 0 0 0 7 10M17 5h3.500v1.500A3.500 3.500 0 0 1 17 10M12 14v4M8 20.500h8"/></svg></span>Top Kontributor</h2>
+      <p class="sm">Jumlah foto sejak awal · klik nama untuk melihat fotonya</p>
+      <div id="topList"></div>
+      <button class="btn sm" id="topSemua" type="button" hidden></button>
+    </div>
+
+    <div class="sec">
       <h2><span class="hic"><svg class="s" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3l9 5-9 5-9-5zM3 12.5l9 5 9-5"/></svg></span>Layer peta</h2>
       <div id="lyList"></div>
       <h3>Jenis peta</h3>
@@ -62,6 +70,7 @@
 
     <p class="foot sm">Data jaringan dari gambar kerja (KMZ) — posisi bersifat indikatif. Foto dokumentasi tersimpan di Google Drive proyek.</p>
   </aside>
+  <button id="bLipat" type="button" aria-controls="side"><svg class="s" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.500 6l-6 6 6 6"/></svg></button>
 
   <section id="mapbox">
     <div id="map"></div>
@@ -83,7 +92,7 @@
 <!-- Modal unggah foto -->
 <div class="ov" id="up" hidden>
   <div class="cd" role="dialog" aria-modal="true" aria-labelledby="upH">
-    <div class="chd"><h3 id="upH">Unggah foto dokumentasi</h3><button class="btn ic" id="upX" type="button" aria-label="Tutup">×</button></div>
+    <div class="chd"><h3 id="upH">Unggah foto dokumentasi</h3><button class="btn ic tutup" id="upX" type="button" aria-label="Tutup" title="Tutup"><svg class="s" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <div class="cbd">
       <div class="g2">
         <label class="f">Nama kontributor<input id="fNama" maxlength="60" autocomplete="name"></label>
@@ -118,16 +127,16 @@
 <!-- Pratinjau foto sebelum diunggah -->
 <div class="ov dark" id="pv" hidden>
   <div class="lbw" role="dialog" aria-modal="true" aria-label="Pratinjau foto">
-    <img id="pvI" alt="Pratinjau foto">
+    <div class="rel" id="pvS"></div>
     <div class="lbm"><b>Pratinjau</b><div id="pvT" class="pvt"></div></div>
-    <div class="lbn"><button class="btn" id="pvP" type="button" aria-label="Foto sebelumnya" title="Foto sebelumnya"><svg class="s" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><span id="pvC"></span><button class="btn" id="pvM" type="button" aria-label="Foto berikutnya" title="Foto berikutnya"><svg class="s" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button><button class="btn" id="pvH" type="button" aria-label="Hapus foto ini" title="Hapus foto ini"><svg class="s" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg></button><button class="btn" id="pvX" type="button" aria-label="Kembali ke formulir" title="Kembali ke formulir"><svg class="s" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="lbn"><button class="btn" id="pvP" type="button" aria-label="Foto sebelumnya" title="Foto sebelumnya"><svg class="s" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><span id="pvC"></span><button class="btn" id="pvM" type="button" aria-label="Foto berikutnya" title="Foto berikutnya"><svg class="s" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button><button class="btn" id="pvH" type="button" aria-label="Hapus foto ini" title="Hapus foto ini"><svg class="s" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg></button><button class="btn tutup" id="pvX" type="button" aria-label="Kembali ke formulir" title="Kembali ke formulir"><svg class="s" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   </div>
 </div>
 
 <!-- Cara pasang aplikasi -->
 <div class="ov" id="pasang" hidden>
   <div class="cd" role="dialog" aria-modal="true" aria-labelledby="psH">
-    <div class="chd"><h3 id="psH">Pasang WEBGIS di HP</h3><button class="btn ic" id="psX" type="button" aria-label="Tutup">×</button></div>
+    <div class="chd"><h3 id="psH">Pasang WEBGIS di HP</h3><button class="btn ic tutup" id="psX" type="button" aria-label="Tutup" title="Tutup"><svg class="s" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <div class="cbd">
       <p class="sm">WEBGIS akan muncul di layar utama dan terbuka layar penuh seperti aplikasi.</p>
       <img src="img/app-192.png" class="psi" width="72" height="72" alt="Ikon WEBGIS">
@@ -152,17 +161,31 @@
 <!-- Daftar terbaru -->
 <div class="ov" id="baru" hidden>
   <div class="cd wide" role="dialog" aria-modal="true" aria-labelledby="baruH">
-    <div class="chd"><h3 id="baruH">Kegiatan terbaru</h3><button class="btn ic" id="baruX" type="button" aria-label="Tutup">×</button></div>
+    <div class="chd"><h3 id="baruH">Kegiatan terbaru</h3><button class="btn ic tutup" id="baruX" type="button" aria-label="Tutup" title="Tutup"><svg class="s" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
     <div class="cbd" id="baruL"></div>
+  </div>
+</div>
+
+<!-- Galeri foto -->
+<div class="ov" id="gal" hidden>
+  <div class="cd gal" role="dialog" aria-modal="true" aria-labelledby="galH">
+    <div class="chd"><h3 id="galH">Galeri foto <small id="galN"></small></h3><button class="btn ic tutup" id="galX" type="button" aria-label="Tutup" title="Tutup"><svg class="s" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="gf">
+      <input type="search" id="galC" placeholder="Cari titik, keterangan, nama…" aria-label="Cari foto">
+      <select id="galO" aria-label="Kontributor"></select><select id="galJ" aria-label="Jenis pekerjaan"></select><select id="galB" aria-label="Bulan"></select>
+      <div class="sg" id="galG" role="group" aria-label="Kelompokkan menurut"><button type="button" data-grup="tgl">Tanggal</button><button type="button" data-grup="orang">Kontributor</button><button type="button" data-grup="jenis">Pekerjaan</button><button type="button" data-grup="lokasi">Lokasi</button></div>
+    </div>
+    <div class="gp" id="galP" hidden></div>
+    <div class="gl" id="galL"></div>
   </div>
 </div>
 
 <!-- Lightbox -->
 <div class="ov dark" id="lb" hidden>
   <div class="lbw">
-    <img id="lbI" alt="">
+    <div class="rel" id="lbS"></div>
     <div class="lbm"><b id="lbH"></b><div id="lbM"></div></div>
-    <div class="lbn"><button class="btn" id="lbP" type="button" aria-label="Foto sebelumnya" title="Foto sebelumnya"><svg class="s" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><span id="lbC"></span><button class="btn" id="lbN" type="button" aria-label="Foto berikutnya" title="Foto berikutnya"><svg class="s" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button><button class="btn" id="lbD" type="button" aria-label="Download foto" title="Download foto"><svg class="s" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></svg></button><button class="btn" id="lbX" type="button" aria-label="Tutup" title="Tutup"><svg class="s" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="lbn"><button class="btn" id="lbP" type="button" aria-label="Foto sebelumnya" title="Foto sebelumnya"><svg class="s" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><span id="lbC"></span><button class="btn" id="lbN" type="button" aria-label="Foto berikutnya" title="Foto berikutnya"><svg class="s" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button><button class="btn" id="lbD" type="button" aria-label="Download foto" title="Download foto"><svg class="s" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></svg></button><button class="btn tutup" id="lbX" type="button" aria-label="Tutup" title="Tutup"><svg class="s" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
   </div>
 </div>
 
@@ -178,7 +201,7 @@
 <div id="toast" role="status" aria-live="polite"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
-<script src="js/config.js?v=20261225i"></script>
-<script src="js/app.js?v=20261225i"></script>
+<script src="js/config.js?v=20261225j"></script>
+<script src="js/app.js?v=20261225j"></script>
 </body>
 </html>
