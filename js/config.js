@@ -27,7 +27,7 @@ window.CFG = {
   WILAYAH: 'Genuk, Kota Semarang', // nama wilayah di watermark foto
   RADIUS_KAIT_M: 25,            // foto tanpa ID dikaitkan ke manhole/SR terdekat dalam radius ini (meter)
   FOTO_MAKS: 10,                // jumlah foto maksimal per sekali unggah
-  FOTO_SISI_PX: 1600,           // foto diperkecil sampai sisi terpanjang segini sebelum diunggah
+  FOTO_SISI_PX: 2000,           // foto diperkecil sampai sisi terpanjang segini sebelum diunggah
   AKURASI_PERINGATAN_M: 50,     // tampilkan peringatan bila akurasi GPS lebih buruk dari ini
   TZ: 'Asia/Jakarta'
 };

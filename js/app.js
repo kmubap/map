@@ -366,7 +366,7 @@ function relUsap(st, pindah, banyak) {
 }
 function lbShow(i, arah) {
   lbI = (i + lbL.length) % lbL.length; const p = lbL[lbI], l = fLink(p);
-  relTampil($('lbS'), drv(p.id, TAMU ? 1200 : 1600), arah || 0, p.d || 'Foto dokumentasi', drv(p.id, 400)); $('lbH').textContent = p.d || 'Tanpa keterangan';
+  relTampil($('lbS'), drv(p.id, TAMU ? 1200 : 2000), arah || 0, p.d || 'Foto dokumentasi', drv(p.id, 400)); $('lbH').textContent = p.d || 'Tanpa keterangan';
   $('lbM').innerHTML = '<span class="chip">' + esc(dTxt(p.day, true)) + ' · ' + jam(p.w) + '</span>' + (l ? '<span class="chip">' + esc(l.id) + '</span>' : '') + (p.j ? '<span class="chip">' + esc(p.j) + '</span>' : '') + tagOrang(p.n) + (p.a ? '<span class="chip">±' + esc(p.a) + ' m</span>' : '');
   $('lbC').textContent = (lbI + 1) + ' / ' + lbL.length; lbNow = p;
   $('lbP').disabled = $('lbN').disabled = lbL.length < 2;
