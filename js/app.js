@@ -416,9 +416,9 @@ async function exifGps(file) {
 /* Perkecil + kompres + watermark, hasil base64 JPEG. */
 async function fKecil(file, wm) {
   let bm; try { bm = await createImageBitmap(file, {imageOrientation: 'from-image'}); } catch (e) { bm = await new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = URL.createObjectURL(file); }); }
-  const w = bm.width || bm.naturalWidth, h = bm.height || bm.naturalHeight, k = Math.min(1, C.FOTO_SISI_PX / Math.max(w, h)), c = document.createElement('canvas');
-  c.width = Math.round(w * k); c.height = Math.round(h * k); c.getContext('2d').drawImage(bm, 0, 0, c.width, c.height);
-  if (wm) { try { await Promise.all([document.fonts.load('700 30px Geist'), document.fonts.load('500 30px Geist')]); } catch (e) {} wmGambar(c, wm); }
+  const w = bm.width || bm.naturalWidth, h = bm.height || bm.naturalHeight, k = Math.min(1, C.FOTO_SISI_PX / Math.max(w, h)), c0 = document.createElement('canvas');
+  let c = c0; c.width = Math.round(w * k); c.height = Math.round(h * k); c.getContext('2d').drawImage(bm, 0, 0, c.width, c.height);
+  if (wm) { try { await Promise.all([document.fonts.load('700 30px Geist'), document.fonts.load('500 30px Geist')]); } catch (e) {} c = wmGambar(c, wm); }
   const blob = await new Promise(r => c.toBlob(r, 'image/jpeg', .85));
   return await new Promise((ok, no) => { const fr = new FileReader(); fr.onload = () => ok(String(fr.result).split(',')[1]); fr.onerror = no; fr.readAsDataURL(blob); });
 }
@@ -429,48 +429,41 @@ function wmLokasi(q, gps) {
   let r = null, best = C.RADIUS_KAIT_M; if (gps) { const g = L.latLng(gps.lat, gps.lng); byId.forEach(o => { if (o.t !== 'mh') return; const d = g.distanceTo(o.ll); if (d < best) { best = d; r = o; } }); }
   return (r ? 'Dekat ' + r.id + ', ' : '') + C.WILAYAH;
 }
-/* Watermark: pita penuh di tepi bawah foto (logo · lokasi & pekerjaan · waktu & kontributor).
-   Ukuran memakai satuan rancangan selebar 1672, lalu diskalakan ke lebar foto. */
-function wmGambar(c, wm) {
-  const g = c.getContext('2d'), W = 1672, k = c.width / W, F = 'Geist,Arial,"Helvetica Neue",Roboto,sans-serif', KN = '#ffd200', PT = '#fff';
+/* Watermark: pita yang DITEMPEL di bawah foto (kanvas dipanjangkan), jadi tidak ada bagian foto yang tertutup.
+   Ukuran memakai satuan rancangan selebar 1672, lalu diskalakan ke lebar foto. Mengembalikan kanvas baru. */
+function wmGambar(foto, wm) {
+  const W = 1672, k = foto.width / W, F = 'Geist,Arial,"Helvetica Neue",Roboto,sans-serif', KN = '#ffd200', PT = '#fff', c = document.createElement('canvas'), g = c.getContext('2d');
   const fnt = (px, b) => b + ' ' + px + 'px ' + F;
-  const muat = (t, x, y, maxW, px, b, warna) => { let s = px; g.font = fnt(s, b); const w = g.measureText(t).width; if (w > maxW) { s = Math.max(px * .72, px * maxW / w); g.font = fnt(s, b); } while (g.measureText(t).width > maxW && t.length > 2) t = t.replace(/…$/, '').slice(0, -1).trimEnd() + '…'; g.fillStyle = warna; g.fillText(t, x, y); };
+  const muat = (t, x, y, maxW, px, b, warna) => { let s = px; g.font = fnt(s, b); const w = g.measureText(t).width; if (w > maxW) { s = Math.max(px * .78, px * maxW / w); g.font = fnt(s, b); } while (g.measureText(t).width > maxW && t.length > 2) t = t.replace(/…$/, '').slice(0, -1).trimEnd() + '…'; g.fillStyle = warna; g.fillText(t, x, y); };
   const bungkus = (t, maxW, n) => { const out = []; let s = ''; for (const w of t.split(/\s+/)) { const u = s ? s + ' ' + w : w; if (g.measureText(u).width > maxW && s) { out.push(s); s = w; } else s = u; } if (s) out.push(s); if (out.length > n) { out.length = n; out[n - 1] += ' …'; } return out; };
-  g.save(); g.scale(k, k); g.textBaseline = 'alphabetic';
-  g.font = fnt(23, 500); const ket = wm.ket ? bungkus(wm.ket, 480, 2) : [];
-  const H = 196 + ket.length * 29, y0 = c.height / k - H, dx = H * .47;
-  g.translate(0, y0);
-  // dasar biru
-  const bg = g.createLinearGradient(300, 0, W, 0); bg.addColorStop(0, '#001d63'); bg.addColorStop(.6, '#001f6b'); bg.addColorStop(1, '#0b4bb3'); g.fillStyle = bg; g.fillRect(0, 0, W, H);
-  // siluet pipa beton di kanan
-  g.save(); g.beginPath(); g.rect(1300, 0, W - 1300, H); g.clip(); g.globalAlpha = .3;
-  [[1530, H - 48, 46], [1628, H - 48, 46], [1579, H - 132, 46], [1677, H - 132, 46]].forEach(([x, y, r]) => { g.fillStyle = '#00164d'; g.beginPath(); g.arc(x, y, r * .8, 0, 7); g.fill(); g.strokeStyle = '#7fb0ee'; g.lineWidth = r * .28; g.beginPath(); g.arc(x, y, r * .86, 0, 7); g.stroke(); });
-  g.restore();
-  const poli = (w, ...p) => { g.fillStyle = w; g.beginPath(); p.forEach(([x, y], i) => i ? g.lineTo(x, y) : g.moveTo(x, y)); g.closePath(); g.fill(); };
-  poli(KN, [W - 82, H], [W - 52, H], [W, H - 110], [W, H - 166]);
+  const XA = 404, LA = 660, XB = 1190, LB = 450;               // kolom teks kiri & kanan: posisi dan lebar
+  g.font = fnt(23, 500); const ket = wm.ket ? bungkus(wm.ket, LA - 30, 2) : [], H = 158 + ket.length * 28, Hp = Math.round(H * k);
+  c.width = foto.width; c.height = foto.height + Hp;            // mengubah ukuran mengosongkan kanvas, jadi foto digambar sesudahnya
+  g.drawImage(foto, 0, 0);
+  g.save(); g.translate(0, foto.height); g.scale(k, Hp / H); g.textBaseline = 'alphabetic';
+  g.fillStyle = '#001f6b'; g.fillRect(0, 0, W, H);
   // blok logo
-  poli('#fff', [0, 0], [302, 0], [302 + dx, H], [0, H]); poli(KN, [298, 0], [320, 0], [320 + dx, H], [298 + dx, H]);
-  const cy = H / 2; if (WM_KMU.naturalWidth) g.drawImage(WM_KMU, 18, cy - 60, 120, 120); if (WM_ABI.naturalWidth) g.drawImage(WM_ABI, 168, cy - 60, 133, 120);
-  g.fillStyle = '#0b1f66'; g.fillRect(151, cy - 60, 3, 120);
+  g.fillStyle = '#fff'; g.fillRect(0, 0, 300, H); g.fillStyle = KN; g.fillRect(300, 0, 8, H);
+  const cy = H / 2; if (WM_KMU.naturalWidth) g.drawImage(WM_KMU, 26, cy - 52, 104, 104); if (WM_ABI.naturalWidth) g.drawImage(WM_ABI, 162, cy - 52, 115.500, 104);
+  g.fillStyle = '#0b1f66'; g.fillRect(145, cy - 52, 2, 104);
   // garis pembagi
-  g.fillStyle = PT; g.fillRect(1051, 13, 4, H - 26); g.fillRect(410, 98, 608, 2); g.fillRect(1087, 109, 331, 2); g.fillRect(480, 15, 3, 67);
+  g.fillStyle = 'rgba(255,255,255,.3)'; g.fillRect(1098, 18, 2, H - 36); g.fillRect(340, 83, 724, 1.500); g.fillRect(1134, 83, 506, 1.500);
   // ikon
-  const ik = (d, x, y, s, isi) => { g.save(); g.translate(x, y); g.scale(s / 24, s / 24); const p = new Path2D(d); if (isi) { g.fillStyle = PT; g.fill(p, 'evenodd'); } else { g.strokeStyle = PT; g.lineWidth = 2.2; g.lineCap = g.lineJoin = 'round'; g.stroke(p); } g.restore(); };
-  ik('M12 1a8 8 0 0 0-8 8c0 5.6 8 14 8 14s8-8.4 8-14a8 8 0 0 0-8-8zM12 5.8a3.2 3.2 0 1 1 0 6.4a3.2 3.2 0 1 1 0-6.4z', 395, 13, 70, 1);
-  ik('M9.5 4.5h5v7h1.2V5.3A7.5 7.5 0 0 1 19.7 12v3H4.3v-3a7.5 7.5 0 0 1 4-6.700v6.200h1.200zM2.500 16.500h19v2.600h-19z', 454, 112, 66, 1);
-  ik('M7 1.800v4M17 1.800v4M3.500 4.500h17v16h-17zM3.500 9.500h17M8 13.500h.01M12 13.500h.01M16 13.500h.01M8 17h.01M12 17h.01M16 17h.01', 1097, 9, 42);
-  ik('M12 21.500a9.500 9.500 0 1 0 0-19a9.500 9.500 0 0 0 0 19zM12 7v5.200l3.500 2', 1097, 60, 42);
-  ik('M8 4.500h8l1.600 3H21a1.500 1.500 0 0 1 1.500 1.500v10a1.500 1.500 0 0 1-1.500 1.500H3A1.500 1.500 0 0 1 1.500 19V9A1.500 1.500 0 0 1 3 7.500h3.400zM12 9.200a4.600 4.600 0 1 0 0 9.200a4.600 4.600 0 1 0 0-9.200zM12 11.600a2.200 2.200 0 1 1 0 4.400a2.200 2.200 0 1 1 0-4.400z', 1095, 125, 50, 1);
+  const ik = (d, x, y, s, isi) => { g.save(); g.translate(x, y); g.scale(s / 24, s / 24); const p = new Path2D(d); if (isi) { g.fillStyle = PT; g.fill(p, 'evenodd'); } else { g.strokeStyle = PT; g.lineWidth = 2.200; g.lineCap = g.lineJoin = 'round'; g.stroke(p); } g.restore(); };
+  ik('M12 1a8 8 0 0 0-8 8c0 5.6 8 14 8 14s8-8.4 8-14a8 8 0 0 0-8-8zM12 5.8a3.2 3.2 0 1 1 0 6.4a3.2 3.2 0 1 1 0-6.4z', 342, 24, 42, 1);
+  ik('M9.5 4.5h5v7h1.2V5.3A7.5 7.5 0 0 1 19.7 12v3H4.3v-3a7.5 7.5 0 0 1 4-6.700v6.200h1.200zM2.500 16.500h19v2.600h-19z', 342, 98, 42, 1);
+  ik('M7 1.800v4M17 1.800v4M3.500 4.500h17v16h-17zM3.500 9.500h17M8 13.500h.01M12 13.500h.01M16 13.500h.01M8 17h.01M12 17h.01M16 17h.01', 1136, 24, 38);
+  ik('M8 4.500h8l1.600 3H21a1.500 1.500 0 0 1 1.500 1.500v10a1.500 1.500 0 0 1-1.500 1.500H3A1.500 1.500 0 0 1 1.500 19V9A1.500 1.500 0 0 1 3 7.500h3.400zM12 9.200a4.600 4.600 0 1 0 0 9.200a4.600 4.600 0 1 0 0-9.200zM12 11.600a2.200 2.200 0 1 1 0 4.400a2.200 2.200 0 1 1 0-4.400z', 1135, 99, 40, 1);
   // teks
-  const t = wm.t, tgl = t.toLocaleDateString('id-ID', {day: 'numeric', month: 'long', year: 'numeric', timeZone: C.TZ}), jam = t.toLocaleTimeString('id-ID', {hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone: C.TZ}).replace(/\./g, ':');
+  const t = wm.t, tgl = t.toLocaleDateString('id-ID', {weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: C.TZ}), jam = t.toLocaleTimeString('id-ID', {hour: '2-digit', minute: '2-digit', second: '2-digit', timeZone: C.TZ}).replace(/\./g, ':');
   const arah = (v, p, n) => Math.abs(v).toFixed(6) + '° ' + (v < 0 ? n : p);
-  muat(wm.lokasi, 499, 40, 530, 30, 700, PT);
-  muat(wm.gps ? arah(wm.gps.lat, 'N', 'S') + ', ' + arah(wm.gps.lng, 'E', 'W') + (wm.gps.acc ? ' (±' + wm.gps.acc + ' m)' : '') : 'Koordinat tidak tersedia', 499, 80, 530, 27, 500, PT);
-  muat('Pekerjaan:', 540, 138, 480, 25, 700, KN); muat(wm.jenis || '-', 540, 172, 495, 27, 700, PT);
-  g.font = fnt(23, 500); g.fillStyle = PT; ket.forEach((s, i) => g.fillText(s, 540, 202 + i * 29));
-  muat(tgl, 1180, 41, 400, 30, 700, PT); muat(jam + ' WIB', 1180, 90, 400, 30, 700, PT);
-  muat('Kontributor:', 1180, 145, 400, 25, 700, KN); muat(wm.nama || '-', 1180, 176, 400, 25, 700, PT);
-  g.restore();
+  muat(wm.lokasi, XA, 40, LA, 27, 700, PT);
+  muat(wm.gps ? arah(wm.gps.lat, 'N', 'S') + ', ' + arah(wm.gps.lng, 'E', 'W') + (wm.gps.acc ? ' (±' + wm.gps.acc + ' m)' : '') : 'Koordinat tidak tersedia', XA, 70, LA, 24, 500, PT);
+  muat(tgl, XB, 40, LB, 27, 700, PT); muat(jam + ' WIB', XB, 70, LB, 24, 500, PT);
+  muat('Pekerjaan', XA, 110, LA, 20, 600, KN); muat(wm.jenis || '-', XA, 139, LA, 27, 700, PT);
+  g.font = fnt(23, 500); g.fillStyle = PT; ket.forEach((s, i) => g.fillText(s, XA, 168 + i * 28));
+  muat('Kontributor', XB, 110, LB, 20, 600, KN); muat(wm.nama || '-', XB, 139, LB, 27, 700, PT);
+  g.restore(); return c;
 }
 async function fKirim() {
   if (fBusy) return;
