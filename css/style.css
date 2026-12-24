@@ -70,13 +70,13 @@ input::placeholder,textarea::placeholder{color:var(--ink3)}
 /* sidebar = dock kaca melayang */
 #side{position:absolute;z-index:850;left:16px;top:16px;bottom:16px;width:348px;touch-action:pan-y;transition:transform .32s cubic-bezier(.22,.8,.3,1),visibility .32s;overflow:auto;display:flex;flex-direction:column;gap:14px;padding-right:4px;scrollbar-width:thin;scrollbar-color:var(--border2) transparent}
 #mapbox{margin-left:0}
-body.sempit #mapbox{margin-left:372px}
+body.sempit #mapbox{margin-left:356px}
 body.nop #side{transform:translateX(calc(-100% - 24px));visibility:hidden}
-#bLipat{position:absolute;z-index:851;left:366px;top:50%;margin-top:-28px;width:20px;height:56px;padding:0;border:1px solid var(--hair);border-left:0;border-radius:0 12px 12px 0;background:var(--nav);color:var(--ink2);display:grid;place-items:center;cursor:pointer;touch-action:none;box-shadow:4px 0 12px -4px rgb(0 0 0 / .4);transition:transform .32s cubic-bezier(.22,.8,.3,1),color .15s}
+#bLipat{position:absolute;z-index:851;left:372px;top:50%;margin-top:-28px;width:20px;height:56px;padding:0;border:1px solid var(--hair);border-left:0;border-radius:0 12px 12px 0;background:var(--nav);color:var(--ink2);display:grid;place-items:center;cursor:pointer;touch-action:none;box-shadow:4px 0 12px -4px rgb(0 0 0 / .4);transition:transform .32s cubic-bezier(.22,.8,.3,1),color .15s}
 #bLipat:hover{color:var(--head)}
 #bLipat .s{width:16px;height:16px;transition:transform .32s}
 #bLipat::after{content:"";position:absolute;inset:-8px -12px -8px -4px}
-body.nop #bLipat{transform:translateX(-350px)}
+body.nop #bLipat{transform:translateX(-356px)}
 body.nop #bLipat .s{transform:rotate(180deg)}
 body.diam #side,body.diam #bLipat,body.seret #side,body.seret #bLipat{transition:none}
 body.seret #side{visibility:visible;user-select:none}
