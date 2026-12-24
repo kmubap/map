@@ -132,15 +132,17 @@ details.sec>summary small{margin-left:auto;font-size:12px}
 #dbar .btn.ic{border-color:transparent;width:30px;height:30px;background:transparent;box-shadow:none}
 #dbar .btn.ic:hover{background:var(--subtle)}
 #dbar .sm{margin:0 8px 0 4px;white-space:nowrap}
-#fab{position:absolute;z-index:800;right:12px;bottom:26px;display:flex;flex-direction:column;gap:8px}
+#fab{position:absolute;z-index:800;left:16px;bottom:20px;display:flex}
 #fab .btn{height:42px;padding:0 18px;font-size:14px}
+#fab #bFoto{width:64px;height:64px;padding:0;border-radius:50%;justify-content:center;box-shadow:0 0 0 1px var(--hair),0 10px 26px -8px rgb(0 0 0 / .6)}
+#fab #bFoto .s{width:30px;height:30px}
 #fab .btn:not(.pri){background:var(--nav);box-shadow:0 0 0 1px var(--hair),0 8px 24px -8px rgb(0 0 0 / .45);}
 #msr{position:absolute;z-index:800;left:50%;bottom:26px;transform:translateX(-50%);padding:5px 6px 5px 16px;display:flex;gap:6px;align-items:center}
 #msr[hidden]{display:none}
 #msrT{font-weight:700;color:var(--head);font-variant-numeric:tabular-nums}
 .bmc{position:relative}
 .bmt{height:40px;padding:0 16px;background:var(--nav)!important;box-shadow:0 0 0 1px var(--hair),0 8px 24px -8px rgb(0 0 0 / .45)!important;}
-.bmm{position:absolute;left:0;bottom:48px;display:flex;flex-direction:column;gap:2px;padding:6px;min-width:210px;border-radius:16px;background:var(--pop);box-shadow:0 0 0 1px var(--hair),var(--drop-pop);}
+.bmm{position:absolute;right:0;bottom:48px;display:flex;flex-direction:column;gap:2px;padding:6px;min-width:210px;border-radius:16px;background:var(--pop);box-shadow:0 0 0 1px var(--hair),var(--drop-pop);}
 .bmm[hidden]{display:none}
 .bmm .bmb{width:100%;height:36px}
 /* Leaflet */
@@ -217,11 +219,6 @@ details.sec>summary small{margin-left:auto;font-size:12px}
 .r{display:flex;gap:9px;align-items:flex-start;font-size:13px;margin:6px 0;cursor:pointer}
 .r input{width:16px;height:16px;margin-top:2px;accent-color:var(--pri);box-shadow:none}
 .msg{min-height:18px;font-size:13px;font-weight:500;color:var(--bad-t);margin:8px 0 0}
-.k{border-radius:16px;padding:12px 14px;margin-bottom:10px;background:var(--inner);box-shadow:none}
-.k b{color:var(--head)}
-.kh{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
-.kh span{font-size:12px;color:var(--ink2)}
-.k .ph{grid-template-columns:repeat(8,minmax(0,1fr))}
 .lbw{max-width:min(1100px,100%);width:100%;display:flex;flex-direction:column;gap:10px;align-items:center}
 .rel{position:relative;width:100%;height:72vh;height:72dvh;overflow:hidden;touch-action:pan-y;user-select:none;cursor:grab}
 .rel .sl{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;-webkit-user-drag:none}
@@ -253,7 +250,6 @@ details.sec>summary small{margin-left:auto;font-size:12px}
 .ps .hic{vertical-align:middle;margin-left:4px}
 /* kontributor */
 .chip.org{border:0;font-family:inherit;cursor:pointer;color:var(--pri-ink);line-height:inherit}
-.kh .chip.org{padding:0;margin:0 4px 0 0;background:none;font-size:12px}
 .lbm .chip.org{color:#8bb8ee}
 .chip.org:hover{text-decoration:underline}
 .av{display:grid;place-items:center;width:34px;height:34px;flex:none;border-radius:50%;background:var(--pri-soft);color:var(--pri-ink);font-size:12px;font-weight:600}
@@ -333,21 +329,19 @@ details.sec>summary small{margin-left:auto;font-size:12px}
   #dbar{top:10px;left:10px;right:58px;transform:none;gap:3px;justify-content:center;padding:4px}
   #dbar input,#dbar select{padding:0 8px}
   .leaflet-top.leaflet-right .leaflet-control{margin-right:10px}
-  .leaflet-bottom.leaflet-left .bmc{margin-bottom:28px}
+  #msr{bottom:100px;width:max-content;max-width:calc(100% - 20px)}
   .hdr{flex:none;gap:2px}
   #bPanel .tx,#bGaleri .tx{display:none}
   .hdr .btn{width:38px;padding:0!important;justify-content:center}
   #dInfo{display:none}
-  #fab{bottom:28px;right:10px}
+  #fab{bottom:28px;left:12px}
   body:not(.nop) #fab{display:none}
   .g2{grid-template-columns:1fr}
-  .k .ph{grid-template-columns:repeat(4,minmax(0,1fr))}
   .jp{display:none}
   .js{display:inline}
 }
-/* layar pendek (HP/tablet mendatar): tombol Foto di kiri tombol peta, tidak saling menutupi */
+/* layar pendek (HP/tablet mendatar) */
 @media (max-height:640px) and (orientation:landscape){
-  #fab{flex-direction:row-reverse;right:64px;bottom:28px}
   .lbw{flex-direction:column}
   .rel{height:calc(100vh - 190px)}
 }
@@ -357,11 +351,12 @@ details.sec>summary small{margin-left:auto;font-size:12px}
   .logo{height:34px}
   .logo img{height:25px}
   .hdr .btn{height:34px}
-  body:not(.nop) #fab{display:flex}
   #dbar{left:50%;right:auto;transform:translateX(-50%)}
   .leaflet-bar a,.lc a{width:32px!important;height:32px!important;line-height:32px!important}
   .leaflet-top .leaflet-control{margin-top:8px}
-  #fab .btn,.bmt{height:38px}
+  #fab .btn:not(#bFoto),.bmt{height:38px}
+  #fab #bFoto{width:56px;height:56px}
+  #msr{bottom:14px}
   #gate{overflow:auto;padding:12px}
   #gate .g-lg img{height:44px}
   #gate .g-lg{padding:8px 14px}
@@ -380,7 +375,6 @@ details.sec>summary small{margin-left:auto;font-size:12px}
   .gf{grid-template-columns:1.2fr repeat(3,1fr) auto}
   .gf input,.sg{grid-column:auto}
   .chd{padding:8px 12px}
-  body:not(.nop) .bmc{display:none}
 }
 @media (max-width:480px){
   .js .dtl{display:none}
@@ -400,3 +394,12 @@ details.sec>summary small{margin-left:auto;font-size:12px}
 .lg small{margin-left:auto;font-size:12px;font-variant-numeric:tabular-nums}
 .sw.pts{height:0!important;background:none!important;border-top:2px dashed;border-radius:0}
 .pnh{width:22px;height:11px;flex:none}
+
+/* HP mendatar: menu jenis peta terbuka ke kiri supaya tidak menutupi tombol zoom */
+@media (max-height:500px){
+  .bmm:not([hidden]){right:calc(100% + 8px);bottom:0;display:grid;grid-template-columns:1fr 1fr;min-width:300px}
+}
+@media (max-width:380px){
+  #fab{bottom:42px}
+  #msr{bottom:116px}
+}

@@ -64,7 +64,7 @@ const BmCtl = L.Control.extend({onAdd() {
   m.addEventListener('click', e => { const b = e.target.closest('[data-b]'); if (b) { bmSet(b.dataset.b); m.hidden = true; t.setAttribute('aria-expanded', 'false'); } });
   L.DomEvent.disableClickPropagation(d); L.DomEvent.disableScrollPropagation && L.DomEvent.disableScrollPropagation(d); return d;
 }});
-map.addControl(new BmCtl({position: 'bottomleft'}));
+map.addControl(new BmCtl({position: 'bottomright'}));
 bmSet(bmNow);
 map.createPane('pPipa').style.zIndex = 410; map.createPane('pTitik').style.zIndex = 620; map.createPane('pFoto').style.zIndex = 650;
 
@@ -334,7 +334,7 @@ function renderFoto() {
   });
   const w = fWin();
   $('dInfo').textContent = vis.length + ' foto' + (fDays >= 9999 ? ' (semua)' : fDays > 1 ? ' · ' + dTxt(w.a) + ' – ' + dTxt(w.b) : ' · ' + dTxt(w.b));
-  if (!$('baru').hidden) baruRender(); topRender(); if (!$('gal').hidden) galRender();
+  topRender(); if (!$('gal').hidden) galRender();
 }
 function aktivitas(all, vis) {
   const cnt = {}; all.forEach(p => { const k = jenisKey(p.j); cnt[k] = (cnt[k] || 0) + 1; });
@@ -402,27 +402,7 @@ $('lbD').onclick = async () => {
 $('lb').addEventListener('click', e => { if (e.target === $('lb')) $('lb').hidden = true; });
 document.addEventListener('keydown', e => { if ($('lb').hidden) return; if (e.key === 'Escape') $('lb').hidden = true; else if (lbL.length > 1 && e.key === 'ArrowLeft') lbShow(lbI - 1, -1); else if (lbL.length > 1 && e.key === 'ArrowRight') lbShow(lbI + 1, 1); });
 
-/* ----- Daftar kegiatan terbaru ----- */
 const fNorm = x => String(x || '').trim().replace(/\s+/g, ' ').toLowerCase();
-function baruRender() {
-  const vis = FOTOS.filter(fIn).sort(fSort), g = new Map();
-  vis.forEach(p => { const k = p.day + '|' + fNorm(p.d); if (!g.has(k)) g.set(k, {day: p.day, d: String(p.d || '').trim(), list: []}); g.get(k).list.push(p); });
-  const w = fWin(); $('baruH').textContent = 'Kegiatan terbaru · ' + (fDays >= 9999 ? 'semua tanggal' : dTxt(w.a) + ' – ' + dTxt(w.b));
-  window.__bgroups = [...g.values()];
-  $('baruL').innerHTML = window.__bgroups.length ? window.__bgroups.map((o, gi) => {
-    const ids = [...new Set(o.list.map(p => (fLink(p) || {}).id).filter(Boolean))], ts = o.list.map(p => jam(p.w)).filter(Boolean).sort();
-    return '<div class="k"><div class="kh"><b>' + esc(o.d || 'Tanpa keterangan') + '</b><span>' + dTxt(o.day, true) + (ts.length ? ' · ' + ts[0] + (ts[ts.length - 1] !== ts[0] ? '–' + ts[ts.length - 1] : '') : '') + ' · ' + esc(ids.join(', ') || 'titik GPS') + ' · ' + [...new Map(o.list.map(p => [fNorm(p.n), p.n])).values()].map(tagOrang).join(' ') + ' · ' + o.list.length + ' foto</span></div><div class="ph">' +
-      o.list.slice(0, 8).map((p, i) => fImg(p, 240, 'data-g="' + gi + '" data-i="' + i + '"')).join('') + '</div>' + (ids[0] ? '<button class="btn sm" style="margin-top:6px" data-go="' + esc(ids[0]) + '">Lihat di peta</button>' : '') + '</div>';
-  }).join('') : '<p class="sm">Belum ada foto pada rentang tanggal ini. Ubah tanggal/rentang di bar atas peta.</p>';
-}
-$('baruL').addEventListener('click', e => {
-  if (e.target.closest('[data-org]')) return;
-  const im = e.target.closest('[data-g]'); if (im) { lbOpen(window.__bgroups[+im.dataset.g].list, +im.dataset.i); return; }
-  const b = e.target.closest('[data-go]'); if (b) { const o = byId.get(b.dataset.go.toLowerCase()); $('baru').hidden = true; if (o) { showLayerOf(o); map.setView(o.ll, 19); setTimeout(() => o.layer && o.layer.openPopup(), 300); } }
-});
-$('bBaru').onclick = () => { if (!C.FOTO_URL) { toast('Fitur foto belum aktif. Isi FOTO_URL di js/config.js.'); return; } baruRender(); $('baru').hidden = false; };
-$('baruX').onclick = () => { $('baru').hidden = true; };
-
 /* ----- Kontributor ----- */
 const tagOrang = n => '<button type="button" class="chip org" data-org="' + esc(n || '') + '" title="Lihat semua foto ' + esc(n || 'tanpa nama') + '">' + esc(n || 'Tanpa nama') + '</button>';
 const inisial = n => String(n || '?').trim().split(/\s+/).slice(0, 2).map(x => x[0]).join('').toUpperCase();
@@ -449,7 +429,7 @@ const blnTxt = b => new Date(b + '-15T00:00:00Z').toLocaleDateString('id-ID', {m
 function galOpen(o) {
   if (!C.FOTO_URL) { toast('Fitur foto belum aktif.'); return; }
   Object.assign(GAL, {org: '', jenis: '', bulan: '', grup: 'tgl', cari: '', batas: 120}, o || {});
-  $('lb').hidden = true; $('baru').hidden = true; map.closePopup(); $('gal').hidden = false; $('galC').value = GAL.cari; galRender(); $('galL').scrollTop = 0;
+  $('lb').hidden = true; map.closePopup(); $('gal').hidden = false; $('galC').value = GAL.cari; galRender(); $('galL').scrollTop = 0;
 }
 function galRender() {
   const semua = [...FOTOS].sort(fSort), org = orangList(), isi = (id, awal, L, v) => { $(id).innerHTML = '<option value="">' + awal + '</option>' + L.map(([k, n]) => '<option value="' + esc(k) + '">' + esc(n) + '</option>').join(''); $(id).value = v; };
@@ -709,8 +689,8 @@ const TOUR = [
   ['Selamat datang di WEBGIS CWIS-05', 'Peta ini menampilkan jalur pipa dan manhole proyek beserta foto dokumentasi semua jenis pekerjaan lapangan — galian pipa, jacking, manhole, sambungan rumah, test pit, pengembalian kondisi, K3 — yang terikat ke titik GPS.'],
   ['Cari & lihat titik', 'Ketik ID manhole (mis. MH-3473) atau ruas pipa (mis. P0329) di kolom cari, lalu Enter. Klik manhole atau jalur pipa di peta untuk melihat detail (panjang ruas, manhole ujung), foto, dan tombol navigasi.'],
   ['Aktivitas lapangan', 'Panel Aktivitas lapangan merangkum foto per jenis pekerjaan pada rentang tanggal terpilih. Klik satu jenis untuk menampilkan fotonya saja di peta. Warna penanda foto mengikuti jenis pekerjaan.'],
-  ['Unggah foto', 'Tekan tombol Foto, pilih jenis pekerjaan, lalu ambil foto dengan kamera di lokasi — koordinat GPS HP dan watermark otomatis ditambahkan. Untuk foto dari galeri, isi ID manhole/ruas agar foto menempel ke lokasi itu.'],
-  ['Foto per tanggal', 'Bar di atas peta mengatur tanggal dan rentang foto yang tampil. Tombol Terbaru membuka daftar kegiatan beserta fotonya. Menu Galeri menampilkan semua foto, bisa dikelompokkan dan disaring; ketuk nama kontributor untuk melihat fotonya.']
+  ['Unggah foto', 'Tekan tombol kamera di kiri bawah peta, pilih jenis pekerjaan, lalu ambil foto dengan kamera di lokasi — koordinat GPS HP dan watermark otomatis ditambahkan. Untuk foto dari galeri, isi ID manhole/ruas agar foto menempel ke lokasi itu.'],
+  ['Foto per tanggal', 'Bar di atas peta mengatur tanggal dan rentang foto yang tampil. Menu Galeri menampilkan semua foto, bisa dikelompokkan dan disaring; ketuk nama kontributor untuk melihat fotonya.']
 ];
 let tI = 0;
 function tourShow() { $('tH').textContent = TOUR[tI][0]; $('tB').innerHTML = '<p>' + esc(TOUR[tI][1]) + '</p>'; $('tN').textContent = (tI + 1) + ' / ' + TOUR.length; $('tPrev').disabled = tI === 0; $('tNext').textContent = tI === TOUR.length - 1 ? 'Selesai' : 'Berikutnya'; }
