@@ -1,0 +1,70 @@
+# Panduan Setup WEBGIS CWIS-05
+
+Web ini meniru arsitektur WEBGIS CWIS-06: **GitHub Pages** (halaman web gratis) + **Google Apps Script** (server foto gratis) + **Google Drive/Sheet** (penyimpanan foto & log). Semua pakai akun Google proyek.
+
+Isi folder:
+
+| File | Fungsi |
+|---|---|
+| `index.html`, `css/`, `js/app.js` | Halaman web |
+| `js/config.js` | **Pengaturan** — URL server foto, judul, nama layer pipa |
+| `data/peta.enc.json` | Data peta (pipa, manhole, titik SR rencana) dan URL server foto, **terenkripsi dengan kode akses** |
+| `js/gerbang.js` | Halaman kode akses saat web dibuka |
+| `tools/enkripsi.mjs` | Alat untuk mengunci ulang data / mengganti kode akses web |
+| `img/logo.png` | Logo KMU–Abipraya (header & watermark foto) |
+| `apps-script/Code.gs` | Kode server foto (ditempel ke Google Apps Script, **jangan** diunggah ke GitHub) |
+
+---
+
+## Langkah 1 — Pasang server foto (Google Apps Script), ±10 menit
+
+1. Login Google dengan akun proyek (pemilik folder Drive **WEBGIS**) → buka **https://script.google.com** → **Proyek baru**. Beri nama "WEBGIS CWIS-05".
+2. Hapus isi `Code.gs` bawaan, lalu tempel seluruh isi file `apps-script/Code.gs`.
+3. Kode akses diisi di `const KODE_AKSES = '...';` — kode ini hanya dibagikan ke petugas lapangan, **jangan ditulis di repo publik ini**.
+4. Pilih fungsi **setup** di toolbar → klik **Jalankan** → izinkan akses (Drive & Sheets). Bila muncul "Google belum memverifikasi aplikasi ini", klik *Lanjutan → Buka WEBGIS CWIS-05 (tidak aman)* — itu skrip milik Bapak sendiri.
+   - Semua data masuk ke folder Drive **WEBGIS**, sudah diatur di `FOLDER_UTAMA`:
+     - spreadsheet **"WEBGIS CWIS-05 – Log Foto"** (catatan setiap unggahan: waktu, petugas, titik, jenis pekerjaan, koordinat, link foto);
+     - subfolder **"Foto Dokumentasi"**, lalu satu subfolder per bulan (mis. `2026-12`) berisi file JPG ber-watermark.
+   - Link folder dan spreadsheet muncul di *Log eksekusi*. Subfolder "Foto Dokumentasi" dibagikan "siapa saja yang punya link – lihat" agar foto bisa tampil di peta; folder WEBGIS lainnya tetap privat.
+5. **Terapkan → Deployment baru → (ikon roda) Aplikasi web**:
+   - *Jalankan sebagai*: **Saya**
+   - *Yang memiliki akses*: **Siapa saja**
+   - Klik **Terapkan**, salin **URL aplikasi web** (berakhiran `/exec`).
+6. Uji: buka `URL/exec?mode=foto` di browser — harus tampil `[]` (belum ada foto).
+
+> Setiap kali `Code.gs` diubah, lakukan **Terapkan → Kelola deployment → Edit → Versi baru → Terapkan** agar URL yang sama memakai kode terbaru.
+
+## Langkah 2 — Isi pengaturan web
+
+URL server foto dari langkah 1.5 tersimpan terenkripsi di `data/peta.enc.json`. Bila URL berubah, kunci ulang datanya dengan `tools/enkripsi.mjs` atau minta Claude memperbaruinya.
+
+Ganti nama layer pipa di `LAYER_PIPA` (`js/config.js`) sesuai legenda gambar kerja (warna hijau, merah tua, putih, dst. diambil dari KMZ).
+
+## Langkah 3 — Terbitkan di GitHub Pages, ±10 menit
+
+1. Buat akun di **https://github.com** (mis. `cwis05-kmubap`).
+2. **New repository** → nama `webgis-cwis05` → **Public** → Create.
+3. Klik **uploading an existing file** → seret **isi** folder ini (`index.html`, `css`, `js`, `data`, `img`) — **tanpa** folder `apps-script` dan file `test-lokal.html` → **Commit changes**.
+4. **Settings → Pages** → *Source*: **Deploy from a branch** → Branch **main**, folder **/ (root)** → Save.
+5. Tunggu 1–2 menit. Web aktif di `https://cwis05-kmubap.github.io/webgis-cwis05/`.
+
+Untuk memperbarui data/peta: ganti file di repository (Add file → Upload files, timpa file lama) — web otomatis ikut berubah.
+
+## Langkah 4 — Pakai di lapangan
+
+- Bagikan link web + kode akses ke petugas. Di HP, buka link di Chrome → menu ⋮ → **Tambahkan ke layar utama** agar seperti aplikasi.
+- **📷 Foto → Ambil foto (kamera)**: koordinat GPS HP diambil saat memotret, foto diberi watermark (logo, hari/tanggal/jam, koordinat, titik, kegiatan), diperkecil ±1600 px, lalu dikirim ke Drive.
+- **Pilih dari galeri**: isi ID titik (MH/SR) dan pilih "Koordinat titik", atau pilih "EXIF" bila foto menyimpan GPS.
+- Klik titik atau jalur pipa di peta → **Unggah foto titik/ruas ini** untuk langsung mengisi ID.
+- Foto tanpa ID otomatis menempel ke manhole/SR terdekat dalam radius 25 m.
+
+## Memperbarui data peta dari KMZ/CAD
+
+Data `data/peta.enc.json` dibuat dari *Titik SR Rencana & Realisasi.kmz* (30 Nov 2026). Bila gambar kerja berubah, kirim KMZ terbaru ke Claude untuk dikonversi ulang, atau ekspor dari QGIS ke GeoJSON (WGS84 / EPSG:4326) dengan nama file yang sama. Perbarui juga tanggal di `data/meta.json`.
+
+## Catatan keamanan
+
+- Web dibuka dengan kode akses. Data peta di repository terenkripsi, jadi tidak terbaca tanpa kode itu. Jangan unggah file `.geojson` asli ke sini. Data survei SR (termasuk data pribadi warga) **tidak** dimuat ke web sama sekali — yang tampil hanya titik SR rencana dari gambar kerja.
+- Foto dibagikan "siapa saja yang punya link" agar tampil di web. Jangan unggah foto berisi dokumen identitas warga.
+- Kode akses mencegah unggahan sembarang orang. Ganti `KODE_AKSES` dan deploy versi baru bila kode bocor.
+- Kuota Apps Script akun Gmail biasa cukup untuk ratusan unggahan per hari.
