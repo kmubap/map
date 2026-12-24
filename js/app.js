@@ -347,7 +347,7 @@ $('baruX').onclick = () => { $('baru').hidden = true; };
 
 /* ----- Unggah foto ----- */
 let fFiles = [], fGps = null, fBusy = false;
-const WM_KMU = new Image(), WM_ABI = new Image(); WM_KMU.src = 'img/logo_kmu.png'; WM_ABI.src = 'img/logo_abi.png';
+const WM_LOGO = new Image(); WM_LOGO.src = 'img/logo_jo.png';
 function openUp(id) {
   if (!C.FOTO_URL) { toast('Fitur foto belum aktif. Isi FOTO_URL di js/config.js (lihat panduan setup).'); return; }
   map.closePopup(); if (mOn) msrSet(false);
@@ -444,8 +444,7 @@ function wmGambar(foto, wm) {
   g.fillStyle = '#001f6b'; g.fillRect(0, 0, W, H);
   // blok logo
   g.fillStyle = '#fff'; g.fillRect(0, 0, 300, H); g.fillStyle = KN; g.fillRect(300, 0, 8, H);
-  const cy = H / 2; if (WM_KMU.naturalWidth) g.drawImage(WM_KMU, 26, cy - 52, 104, 104); if (WM_ABI.naturalWidth) g.drawImage(WM_ABI, 162, cy - 52, 115.500, 104);
-  g.fillStyle = '#0b1f66'; g.fillRect(145, cy - 52, 2, 104);
+  if (WM_LOGO.naturalWidth) { const lh = 104, lw = lh * WM_LOGO.naturalWidth / WM_LOGO.naturalHeight; g.drawImage(WM_LOGO, (300 - lw) / 2, (H - lh) / 2, lw, lh); }
   // garis pembagi
   g.fillStyle = 'rgba(255,255,255,.3)'; g.fillRect(1098, 18, 2, H - 36); g.fillRect(340, 83, 724, 1.500); g.fillRect(1134, 83, 506, 1.500);
   // ikon
