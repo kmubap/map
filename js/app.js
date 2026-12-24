@@ -86,26 +86,31 @@ const jenisKey = t => { const x = String(t || ''); if (!x) return 'lain'; const 
 let fJ = null; // filter jenis pekerjaan pada foto
 $('fJenis').innerHTML = JENIS.map(j => '<option>' + esc(j[1]) + '</option>').join('');
 
-let PIPA, MH, SR, FOTOS = [];
+let PIPA, GARIS, MH, SR, FOTOS = [];
 const byId = new Map();            // id (huruf kecil) -> {t:'mh'|'sr', id, ll, layer}
-const G = {pipa: L.featureGroup(), mh: L.featureGroup(), sr: L.featureGroup(), foto: L.featureGroup()};
+const G = {batas: L.featureGroup(), arah: L.featureGroup(), pipa: L.featureGroup(), mh: L.featureGroup(), sr: L.featureGroup(), foto: L.featureGroup()};
 const LY = [
   ['pipa', 'Jalur pipa', true],
+  ['arah', 'Arah aliran', true],
+  ['batas', 'Batas zona pekerjaan', true],
   ['mh', 'Manhole', true],
   ['foto', 'Foto dokumentasi pekerjaan', true],
   ['sr', 'Titik SR rencana (gambar kerja)', false]
 ];
 const lyOn = (() => { try { return JSON.parse(LS('ly') || '{}'); } catch (e) { return {}; } })();
 
+const BATAS = '#c0392b', jenisPipa = p => p.pipa || C.LAYER_PIPA[p.layer] || 'Pipa';
 const pipaColor = c => (c === '#ffffff' && BM[bmNow] && BM[bmNow].terang) ? '#5a6577' : c;
-function restylePipa() { G.pipa.eachLayer(l => l.setStyle && l !== pipaSel && l.setStyle({color: pipaColor(l.feature.properties.layer)})); }
+function restylePipa() { G.arah.eachLayer(l => l.setStyle && l.setStyle({color: pipaColor('#ffffff')})); G.pipa.eachLayer(l => l.setStyle && l !== pipaSel && l.setStyle({color: pipaColor(l.feature.properties.layer)})); }
 const nearZoomR = () => map.getZoom() >= 18 ? 6 : map.getZoom() >= 16.5 ? 4.5 : 3;
 
 /* ---------- Data ---------- */
 const getJSON = name => window.DATA_INLINE && window.DATA_INLINE[name] ? Promise.resolve(window.DATA_INLINE[name]) : fetch('data/' + name + '.geojson', {cache: 'no-cache'}).then(r => { if (!r.ok) throw new Error(name); return r.json(); });
 
 (window.GATE || Promise.resolve(null)).then(d => { if (d) { if (d.tamu) modeTamu(); window.DATA_INLINE = d; C.FOTO_URL = d.foto_url || C.FOTO_URL; map.invalidateSize(); } return Promise.all(['pipa', 'manhole', 'sr_rencana'].map(n => getJSON(n).catch(() => ({type: 'FeatureCollection', features: []})))); }).then(([p, m, s]) => {
-  PIPA = p; MH = m; SR = s;
+  /* KMZ mencampur pipa dengan panah arah aliran, garis batas zona, dan coretan detail; hanya 'pipa' yang dihitung sebagai pipa. */
+  const jn = (...k) => ({type: 'FeatureCollection', features: p.features.filter(f => k.includes(f.properties.jenis || 'pipa'))});
+  PIPA = jn('pipa'); GARIS = {arah: jn('aliran', 'detail'), batas: jn('batas')}; MH = m; SR = s;
   buildMh(); buildPipa(); buildSr(); buildLayers(); legend(); ringkas(); fillLists(); bmReady = true; window.__petaSiap = true;
   if (C.FOTO_URL) { loadFoto(); } else { $('bFoto').title = 'Fitur foto belum aktif (FOTO_URL kosong di js/config.js)'; }
   if (location.hash === '#unggah') openUp();
@@ -117,14 +122,16 @@ fetch('data/meta.json', {cache: 'no-cache'}).then(r => r.ok ? r.json() : null).t
 let pipaSel = null;
 const pipaStyle = f => ({color: pipaColor(f.properties.layer), weight: 3.5, opacity: .95});
 function buildPipa() {
-  G.pipa.clearLayers();
+  G.pipa.clearLayers(); G.arah.clearLayers(); G.batas.clearLayers();
+  L.geoJSON(GARIS.batas, {pane: 'pPipa', interactive: false, style: {color: BATAS, weight: 2, opacity: .9, dashArray: '8 6'}}).eachLayer(l => G.batas.addLayer(l));
+  L.geoJSON(GARIS.arah, {pane: 'pPipa', interactive: false, style: {color: pipaColor('#ffffff'), weight: 1.5, opacity: .9}}).eachLayer(l => G.arah.addLayer(l));
   const mhs = MH.features.map(m => ({id: m.properties.manhole_id, ll: L.latLng(m.geometry.coordinates[1], m.geometry.coordinates[0])}));
   const ujung = c => { const q = L.latLng(c[1], c[0]); let best = 4, r = null; mhs.forEach(m => { const d = q.distanceTo(m.ll); if (d < best) { best = d; r = m.id; } }); return r; };
   L.geoJSON(PIPA, {pane: 'pPipa', style: pipaStyle, onEachFeature: (f, l) => {
     const p = f.properties, cs = f.geometry.coordinates, mid = cs[Math.floor((cs.length - 1) / 2)], mid2 = cs[Math.ceil((cs.length - 1) / 2)];
     const o = {t: 'pipa', id: p.pipe_id, ll: [(mid[1] + mid2[1]) / 2, (mid[0] + mid2[0]) / 2], layer: l, f, dari: ujung(cs[0]), ke: ujung(cs[cs.length - 1])};
     byId.set(p.pipe_id.toLowerCase(), o);
-    l.bindTooltip((o.dari && o.ke ? o.dari + ' – ' + o.ke + ' · ' : '') + (C.LAYER_PIPA[p.layer] || 'Pipa') + ' · ' + fmt(p.length_m, 1) + ' m', {sticky: true});
+    l.bindTooltip((o.dari && o.ke ? o.dari + ' – ' + o.ke + ' · ' : '') + jenisPipa(p) + ' · ' + fmt(p.length_m, 1) + ' m', {sticky: true});
     l.bindPopup(() => popTitik(o), {maxWidth: 340});
     l.on('mouseover', () => { if (l !== pipaSel) l.setStyle({weight: 6}); });
     l.on('mouseout', () => { if (l !== pipaSel) l.setStyle(pipaStyle(f)); });
@@ -165,8 +172,10 @@ function buildLayers() {
   $('lyList').querySelectorAll('input').forEach(i => { const sync = () => { const k = i.dataset.k; if (i.checked) G[k].addTo(map); else map.removeLayer(G[k]); lyOn[k] = i.checked; LS('ly', JSON.stringify(lyOn)); }; i.onchange = sync; sync(); });
 }
 function legend() {
-  const seen = new Set(PIPA.features.map(f => f.properties.layer));
-  let h = Object.entries(C.LAYER_PIPA).filter(([c]) => seen.has(c)).map(([c, n]) => '<div class="lg"><span class="sw" style="background:' + pipaColor(c) + '"></span>' + esc(n) + '</div>').join('');
+  const seen = new Map(); PIPA.features.forEach(f => { const q = f.properties; seen.set(q.layer, (seen.get(q.layer) || 0) + (q.length_m || 0)); });
+  let h = Object.entries(C.LAYER_PIPA).filter(([c]) => seen.has(c)).map(([c, n]) => '<div class="lg"><span class="sw" style="background:' + pipaColor(c) + '"></span>' + esc(n) + '<small class="m">' + fmt(seen.get(c)) + ' m</small></div>').join('');
+  h += '<div class="lg"><span class="sw pts" style="border-color:' + BATAS + '"></span>Batas zona pekerjaan</div>';
+  h += '<div class="lg"><svg class="pnh" viewBox="0 0 24 12" aria-hidden="true"><path d="M4 1.500L20 6 4 10.500 7.500 6z" fill="none" stroke="' + pipaColor('#ffffff') + '" stroke-width="1.600"/></svg>Arah aliran</div>';
   h += '<div class="lg"><span class="dot" style="background:#0f1a33"></span>Manhole</div>';
   h += '<div class="lg"><span class="dot" style="background:' + SR_WARNA + '"></span>Titik SR rencana (gambar kerja)</div>';
   h += '<div class="lg"><span class="fmk" style="width:18px;height:18px"><span></span></span>Foto dokumentasi · warna = jenis pekerjaan (lihat Aktivitas lapangan)</div>';
@@ -193,7 +202,7 @@ function popTitik(o) {
   } else if (o.t === 'pipa') {
     const p = o.f.properties;
     h = '<h4>' + esc(o.dari && o.ke ? o.dari + ' – ' + o.ke : 'Jalur pipa ' + o.id) + '</h4><table class="pp">';
-    h += '<tr><td>ID ruas</td><td>' + esc(o.id) + '</td></tr><tr><td>Layer</td><td><span class="sw" style="background:' + pipaColor(p.layer) + ';display:inline-block;vertical-align:middle;margin-right:6px"></span>' + esc(C.LAYER_PIPA[p.layer] || p.layer) + '</td></tr>';
+    h += '<tr><td>ID ruas</td><td>' + esc(o.id) + '</td></tr><tr><td>Jenis pipa</td><td><span class="sw" style="background:' + pipaColor(p.layer) + ';display:inline-block;vertical-align:middle;margin-right:6px"></span>' + esc(jenisPipa(p)) + '</td></tr>' + (p.metode ? '<tr><td>Metode</td><td>' + esc(p.metode) + '</td></tr>' : '');
     h += '<tr><td>Panjang</td><td>' + fmt(p.length_m, 1) + ' m</td></tr><tr><td>Manhole ujung</td><td>' + esc(o.dari || '–') + ' dan ' + esc(o.ke || '–') + '</td></tr>';
   }
   else {

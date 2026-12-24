@@ -12,16 +12,14 @@ window.CFG = {
   ZOOM: 15.5,
   BASEMAP: 'esri_label',             // peta dasar awal: esri, esri_label, esri_street, esri_topo
 
-  // Nama tiap layer pipa menurut warna di gambar CAD/KMZ. Ganti teksnya sesuai legenda gambar kerja.
+  // Arti warna garis di KMZ gambar kerja, dicocokkan dengan rekap ruas manhole dan BOQ.
   LAYER_PIPA: {
-    '#2ab02a': 'Pipa layer hijau',
-    '#8e0101': 'Pipa layer merah tua',
-    '#ffffff': 'Pipa layer putih',
-    '#c724b1': 'Pipa layer ungu',
-    '#fedd00': 'Pipa layer kuning',
-    '#ff8200': 'Pipa layer oranye',
-    '#0033a0': 'Pipa layer biru',
-    '#767676': 'Pipa layer abu-abu'
+    '#43b02a': 'PVC Ø200 mm',
+    '#fedd00': 'PVC Ø250–300 mm',
+    '#ff8200': 'PVC Ø250 mm',
+    '#8e0101': 'RCP Ø400 mm',
+    '#0033a0': 'RCP Ø450 mm',
+    '#c724b1': 'RCP Ø800 mm'
   },
 
   WILAYAH: 'Genuk, Kota Semarang', // nama wilayah di watermark foto

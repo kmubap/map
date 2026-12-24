@@ -395,3 +395,8 @@ details.sec>summary small{margin-left:auto;font-size:12px}
 .tamu input,.tamu textarea{-webkit-user-select:text;user-select:text}
 .tamu .fs img,.tamu .gt img,.tamu .rel .sl{pointer-events:none;-webkit-user-drag:none;-webkit-touch-callout:none}
 @media print{.tamu .fs,.tamu .gt img,.tamu .rel{display:none!important}}
+
+/* Legenda */
+.lg small{margin-left:auto;font-size:12px;font-variant-numeric:tabular-nums}
+.sw.pts{height:0!important;background:none!important;border-top:2px dashed;border-radius:0}
+.pnh{width:22px;height:11px;flex:none}
