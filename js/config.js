@@ -6,6 +6,7 @@ window.CFG = {
   FOTO_URL: '',
 
   JUDUL: 'WEBGIS Sewerage Genuk A, CWIS-05',
+  JUDUL_SINGKAT: 'WEBGIS CWIS-05',   // judul di layar HP
   SUBJUDUL: 'KMU–Abipraya JO · Gebangsari, Genuksari, Bangetayu Kulon',
   PUSAT: [-6.9655, 110.4720],   // titik tengah peta awal [lat, lng]
   ZOOM: 15.5,

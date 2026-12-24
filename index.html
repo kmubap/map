@@ -5,12 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>WEBGIS Sewerage Genuk A, CWIS-05</title>
 <meta name="theme-color" content="#1a1d22">
-<link rel="icon" href="img/logo_jo.png">
+<link rel="icon" href="img/ikon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="img/ikon-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="WEBGIS CWIS-05"><meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
-<link rel="stylesheet" href="css/style.css?v=20261225g">
+<link rel="stylesheet" href="css/style.css?v=20261225h">
 <script>try{if(localStorage.getItem('c05_tema')==='terang')document.documentElement.dataset.tema='terang'}catch(e){}</script>
-<script src="js/gerbang.js?v=20261225g"></script>
+<script src="js/gerbang.js?v=20261225h"></script>
 </head>
 <body>
 <header id="hd">
@@ -19,6 +22,7 @@
     <span class="upd" id="upd"></span>
     <button class="btn" id="bPanduan" type="button" aria-label="Panduan"><svg class="s" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM9.7 9.3a2.4 2.4 0 1 1 3.3 2.2c-.7.3-1 .8-1 1.5M12 16.5v.1"/></svg><span class="tx">Panduan</span></button>
     <button class="btn" id="bPanel" type="button" aria-label="Panel" aria-pressed="true"><svg class="s" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM10 5v14"/></svg><span class="tx">Panel</span></button>
+    <button class="btn ic" id="bPasang" type="button" aria-label="Pasang sebagai aplikasi" title="Pasang sebagai aplikasi" hidden><svg class="s" viewBox="0 0 24 24" aria-hidden="true"><path d="M7 2.5h10v19H7zM12 7v7M9 11.5l3 3 3-3M11 18.5h2"/></svg></button>
     <button class="btn ic" id="bTema" type="button" aria-label="Ganti tema terang/gelap" title="Tema terang/gelap"><svg class="s" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 16a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></button>
   </div>
 </header>
@@ -82,21 +86,22 @@
     <div class="chd"><h3 id="upH">Unggah foto dokumentasi</h3><button class="btn ic" id="upX" type="button" aria-label="Tutup">×</button></div>
     <div class="cbd">
       <div class="g2">
-        <label class="f">Nama petugas<input id="fNama" maxlength="60" autocomplete="name"></label>
-        <label class="f">Kode akses<input id="fPin" type="password" maxlength="30" autocomplete="off"></label>
+        <label class="f">Nama kontributor<input id="fNama" maxlength="60" autocomplete="name"></label>
+        <label class="f">Kode unggah<input id="fPin" type="password" maxlength="30" autocomplete="off"></label>
       </div>
       <label class="f">Lokasi: ID manhole / ruas pipa / titik SR — opsional<input id="fId" list="dlId" placeholder="mis. MH-3473 atau ruas P0329" autocomplete="off"></label>
       <datalist id="dlId"></datalist>
       <div class="g2">
-        <label class="f">Tanggal kegiatan<input id="fTgl" type="date"></label>
+        <label class="f">Tanggal foto<input id="fTgl" type="date"></label>
         <label class="f">Jenis pekerjaan<select id="fJenis"></select></label>
       </div>
       <label class="f">Keterangan<textarea id="fKet" rows="2" maxlength="300" placeholder="mis. Galian pipa MH-3473 ke MH-3472, kedalaman 1,2 m, panjang 12 m"></textarea></label>
-      <div class="fb"><button class="btn pri" id="fCam" type="button"><svg class="s" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4zM12 16.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z"/></svg>Ambil foto (kamera)</button><button class="btn" id="fGal" type="button"><svg class="s" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM4 16l4.5-4.5 4 4L15 13l5 4.5M15.5 9.5h.01"/></svg>Pilih dari galeri</button></div>
+      <div class="fb"><button class="btn pri" id="fCam" type="button"><svg class="s" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4zM12 16.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z"/></svg>Ambil foto</button><button class="btn" id="fGal" type="button"><svg class="s" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16v14H4zM4 16l4.5-4.5 4 4L15 13l5 4.5M15.5 9.5h.01"/></svg>Pilih dari galeri</button></div>
       <input type="file" id="fFc" accept="image/*" capture="environment" hidden>
       <input type="file" id="fFg" accept="image/*" multiple hidden>
-      <p class="sm">Foto dari kamera diberi watermark otomatis (logo, lokasi, koordinat, pekerjaan, tanggal, jam, nama petugas).</p>
+      <p class="sm">Foto dari tombol Ambil foto diberi watermark otomatis (logo, lokasi, koordinat, pekerjaan, tanggal, jam, nama kontributor).</p>
       <div class="th" id="fTh"></div>
+      <p class="sm" id="fTip" hidden>Ketuk foto untuk melihat pratinjau sebelum diunggah.</p>
       <div class="loc">
         <b>Lokasi foto</b> <button class="btn sm" id="fRe" type="button">Ambil ulang GPS</button>
         <p class="sm" id="fLs">–</p>
@@ -107,6 +112,28 @@
       <p class="msg" id="fMsg" role="status"></p>
     </div>
     <div class="cft"><button class="btn" id="fBatal" type="button">Batal</button><button class="btn pri" id="fKirim" type="button">Unggah</button></div>
+  </div>
+</div>
+
+<!-- Pratinjau foto sebelum diunggah -->
+<div class="ov dark" id="pv" hidden>
+  <div class="lbw" role="dialog" aria-modal="true" aria-label="Pratinjau foto">
+    <img id="pvI" alt="Pratinjau foto">
+    <div class="lbm"><b>Pratinjau</b><div id="pvT" class="pvt"></div></div>
+    <div class="lbn"><button class="btn" id="pvP" type="button" aria-label="Foto sebelumnya" title="Foto sebelumnya"><svg class="s" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><span id="pvC"></span><button class="btn" id="pvM" type="button" aria-label="Foto berikutnya" title="Foto berikutnya"><svg class="s" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button><button class="btn" id="pvH" type="button" aria-label="Hapus foto ini" title="Hapus foto ini"><svg class="s" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v5M14 11v5"/></svg></button><button class="btn" id="pvX" type="button" aria-label="Kembali ke formulir" title="Kembali ke formulir"><svg class="s" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+  </div>
+</div>
+
+<!-- Cara pasang aplikasi -->
+<div class="ov" id="pasang" hidden>
+  <div class="cd" role="dialog" aria-modal="true" aria-labelledby="psH">
+    <div class="chd"><h3 id="psH">Pasang WEBGIS di HP</h3><button class="btn ic" id="psX" type="button" aria-label="Tutup">×</button></div>
+    <div class="cbd">
+      <p class="sm">WEBGIS akan muncul di layar utama dan terbuka layar penuh seperti aplikasi.</p>
+      <ol class="ps" id="psIos"><li>Buka halaman ini di <b>Safari</b>.</li><li>Ketuk tombol <b>Bagikan</b> <span class="hic"><svg class="s" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v12M8 6.500l4-4 4 4M7 10H5v11h14V10h-2"/></svg></span></li><li>Gulir ke bawah, pilih <b>Tambah ke Layar Utama</b> (<i>Add to Home Screen</i>).</li><li>Ketuk <b>Tambah</b>.</li></ol>
+      <ol class="ps" id="psDroid"><li>Buka halaman ini di <b>Chrome</b>.</li><li>Ketuk menu <b>⋮</b> di kanan atas.</li><li>Pilih <b>Instal aplikasi</b> atau <b>Tambahkan ke layar utama</b>.</li><li>Ketuk <b>Instal</b>.</li></ol>
+    </div>
+    <div class="cft"><button class="btn pri" id="psOk" type="button">Mengerti</button></div>
   </div>
 </div>
 
@@ -150,7 +177,7 @@
 <div id="toast" role="status" aria-live="polite"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
-<script src="js/config.js?v=20261225g"></script>
-<script src="js/app.js?v=20261225g"></script>
+<script src="js/config.js?v=20261225h"></script>
+<script src="js/app.js?v=20261225h"></script>
 </body>
 </html>

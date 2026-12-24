@@ -52,8 +52,8 @@ Untuk memperbarui data/peta: ganti file di repository (Add file → Upload files
 
 ## Langkah 4 — Pakai di lapangan
 
-- Bagikan link web + kode akses ke petugas. Di HP, buka link di Chrome → menu ⋮ → **Tambahkan ke layar utama** agar seperti aplikasi.
-- **📷 Foto → Ambil foto (kamera)**: koordinat GPS HP diambil saat memotret, foto diberi watermark (logo, hari/tanggal/jam, koordinat, titik, kegiatan), diperkecil ±1600 px, lalu dikirim ke Drive.
+- Bagikan link web + kode akses ke petugas. Untuk memasangnya sebagai aplikasi di HP, ketuk ikon HP di bar atas.
+- **Foto → Ambil foto**: koordinat GPS HP diambil saat memotret, foto diberi watermark (logo, hari/tanggal/jam, koordinat, titik, kegiatan), diperkecil ±1600 px, lalu dikirim ke Drive.
 - **Pilih dari galeri**: isi ID titik (MH/SR) dan pilih "Koordinat titik", atau pilih "EXIF" bila foto menyimpan GPS.
 - Klik titik atau jalur pipa di peta → **Unggah foto titik/ruas ini** untuk langsung mengisi ID.
 - Foto tanpa ID otomatis menempel ke manhole/SR terdekat dalam radius 25 m.
