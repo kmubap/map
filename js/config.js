@@ -22,7 +22,7 @@ window.CFG = {
     '#c724b1': 'RCP Ø800 mm'
   },
 
-  WILAYAH: 'Genuk, Kota Semarang', // nama wilayah di watermark foto
+  WILAYAH: 'Genuk, Kota Semarang', // cadangan terakhir di watermark bila koordinat di luar wilayah yang dikenal
   RADIUS_KAIT_M: 25,            // foto tanpa ID dikaitkan ke manhole/SR terdekat dalam radius ini (meter)
   FOTO_MAKS: 10,                // jumlah foto maksimal per sekali unggah
   FOTO_PENDEK_PX: 2048,         // sisi pendek foto unggahan: tinggi untuk foto landscape, lebar untuk foto portrait
