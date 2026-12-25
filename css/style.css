@@ -318,7 +318,7 @@ details.sec>summary small{margin-left:auto;font-size:12px}
   .leaflet-top.leaflet-right .leaflet-control{margin-right:10px}
   #msr{bottom:100px;width:max-content;max-width:calc(100% - 20px)}
   .hdr{flex:none;gap:2px}
-  #bPanel .tx,#bGaleri .tx{display:none}
+  #bStrip .tx,#bGaleri .tx{display:none}
   .hdr .btn{width:38px;padding:0!important;justify-content:center}
   #dInfo{display:none}
   .g2{grid-template-columns:1fr}
@@ -469,3 +469,38 @@ details.sec>summary small{margin-left:auto;font-size:12px}
 .pit span{color:var(--ink);font-weight:400}
 .pit b{white-space:nowrap}
 .prno{color:var(--ink3);font-weight:400}
+
+/* Halaman strip map */
+#strip{position:absolute;inset:0;z-index:1002;overflow:auto;padding:16px;background:var(--canvas)}
+.sth{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-bottom:14px}
+.sth h2{margin:0 0 4px;font:600 20px/1.2 var(--fd);color:var(--head);letter-spacing:-.02em}
+.sth p{margin:0}
+.sth .btn{flex:none}
+.stf{display:grid;grid-template-columns:260px minmax(0,260px) minmax(0,200px);gap:10px;margin-bottom:10px}
+.stk{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:14px}
+.stk .btn{gap:8px;height:40px}
+.stk .btn b{font-weight:600;color:var(--ink2);font-variant-numeric:tabular-nums}
+.stk .btn[aria-pressed=true]{background:#2b6fc0;border-color:#2b6fc0;color:#fff}
+.stk .btn[aria-pressed=true] b{color:#fff}
+.str{margin-bottom:14px}
+.str h3{margin:0 0 10px}
+.stb{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.stb .pr{margin:0}
+.stb>:only-child{grid-column:1/-1}
+#stL{display:flex;flex-wrap:wrap;gap:10px;align-items:stretch}
+.stj{flex:0 1 auto;min-width:min(230px,100%);max-width:100%;padding:12px;border-radius:14px;background:var(--card);box-shadow:var(--drop)}
+.stj header{display:flex;justify-content:space-between;gap:14px;margin-bottom:8px}
+.stj header b{display:block;font-size:13px;font-weight:600;color:var(--head)}
+.stj header small{font-size:11.5px;color:var(--ink2);font-variant-numeric:tabular-nums}
+.stj header strong{font-size:14px;font-weight:600;color:var(--head);font-variant-numeric:tabular-nums}
+.stj svg{display:block;max-width:100%}
+.stj svg text{font:500 10px var(--f);text-anchor:middle;font-variant-numeric:tabular-nums}
+.stp{fill:var(--ink2)}.stq{fill:var(--ink)}
+.stm{stroke:#fff;stroke-width:1.5}
+:root[data-tema=terang] .stm{stroke:#64748b}
+.stj [data-sid]{cursor:pointer}
+.stj [data-sid]:hover rect:nth-of-type(2){stroke:var(--head);stroke-width:1.5;opacity:1;fill-opacity:.45}
+#stN{margin:14px 0 4px;max-width:75ch}
+#sdB>.pp{margin-bottom:4px}
+@media (max-width:820px){#strip{padding:12px}.stf{grid-template-columns:repeat(2,minmax(0,1fr))}.stf .sg{grid-column:1/-1}.stk{flex-wrap:nowrap;overflow-x:auto;margin:0 -12px 12px;padding:2px 12px;scrollbar-width:none}.stk .btn{flex:none}}
+@media (max-width:480px){.stb{grid-template-columns:1fr;gap:12px}.sth h2{font-size:18px}.stj{width:100%}}
