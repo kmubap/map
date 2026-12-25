@@ -780,7 +780,8 @@ let fFiles = [], fGps = null, fBusy = false;
 /* Dua cara masuk: 'cam' = tombol shutter (lokasi selalu dari GPS saat ini), 'file' = tombol unggah (lokasi dari ID titik atau GPS di dalam file). */
 let fMode = 'file', fIdMau = '', fPilih = false;
 const fRadio = v => document.querySelector('input[name=fsrc][value=' + v + ']'), fSrc = () => fMode === 'cam' ? 'gps' : (document.querySelector('input[name=fsrc]:checked') || {}).value;
-const WM_LOGO = new Image(); WM_LOGO.src = 'img/logo_jo.png';
+const WM_LOGO = new Image(); WM_LOGO.src = 'img/logo_wm.png'; // resolusi lebih besar daripada logo di halaman, supaya tajam di foto
+const WM_LG = [[0, 264], [314, 292]]; // [x, lebar] logo KMU dan Abipraya di dalam gambar (tinggi penuh)
 function fBoleh() {
   if (TAMU) { toast('Mode lihat saja: masuk dengan kode akses untuk mengunggah foto'); return false; }
   if (!C.FOTO_URL) { toast('Fitur foto belum aktif. Isi FOTO_URL di js/config.js (lihat panduan setup).'); return false; }
@@ -949,9 +950,9 @@ const WM_IK = {
   ket: 'M4 4h16v2.600H4zM4 10.700h16v2.600H4zM4 17.400h10V20H4z'
 };
 function wmGambar(foto, wm) {
-  const tegak = foto.height > foto.width, W = tegak ? 1340 : 1840, LG = tegak ? 232 : 290, GR = 6, k = foto.width / W;
+  const tegak = foto.height > foto.width, W = tegak ? 1460 : 1960, LG = tegak ? 196 : 304, GR = 6, k = foto.width / W;
   const F = 'Geist,Arial,"Helvetica Neue",Roboto,sans-serif', KN = '#ffd200', PT = '#fff', RD = '#ccd7f0', c = document.createElement('canvas'), g = c.getContext('2d');
-  const fnt = (px, b) => b + ' ' + px + 'px ' + F, TEPI = tegak ? 34 : 38, SELA = tegak ? 56 : 52, PAD = 26, LBL = 17, UT = 27, RC = 21, X0 = LG + GR + TEPI, LB = W - TEPI - X0;
+  const fnt = (px, b) => b + ' ' + px + 'px ' + F, TEPI = tegak ? 34 : 38, SELA = tegak ? 56 : 52, PAD = 23, LBL = 17, UT = 27, RC = 21, X0 = LG + GR + TEPI, LB = W - TEPI - X0;
   /* Memecah teks menurut lebar. Bila hanya lewat sedikit, huruf dikecilkan paling banyak 10% supaya tetap satu baris. */
   const pecah = ([t, px, b, warna], maxW) => {
     t = String(t || '').trim(); if (!t) return [];
@@ -982,17 +983,22 @@ function wmGambar(foto, wm) {
   // keterangan yang butuh lebih dari 2 baris di kolomnya dipindah ke baris selebar pita
   if (S.krj.baris.filter(o => o.warna === RD).length > 2) { S.krj.baris = S.krj.baris.filter(o => o.warna !== RD); S.ket = sel('ket', 'Keterangan', [[wm.ket, RC, 500, RD]], LB); grup.push([S.ket]); }
   const tb = o => Math.round(o.px * (o.px > 24 ? 1.22 : 1.36)), JL = LBL + 13, tSel = s => JL + s.baris.reduce((a, o) => a + tb(o), 0) + 5, tGr = grup.map(b => Math.max(...b.map(tSel)));
-  const H = PAD * 2 + tGr.reduce((a, b) => a + b, 0) + (grup.length - 1) * 37, Hp = Math.round(H * k);
+  const H = PAD * 2 + tGr.reduce((a, b) => a + b, 0) + (grup.length - 1) * 31, Hp = Math.round(H * k);
   c.width = foto.width; c.height = foto.height + Hp;            // mengubah ukuran mengosongkan kanvas, jadi foto digambar sesudahnya
   g.drawImage(foto, 0, 0);
   g.save(); g.translate(0, foto.height); g.scale(k, Hp / H); g.textBaseline = 'alphabetic';
   g.fillStyle = '#001f6b'; g.fillRect(0, 0, W, H);
   // blok logo
   g.fillStyle = '#fff'; g.fillRect(0, 0, LG, H); g.fillStyle = KN; g.fillRect(LG, 0, GR, H);
-  if (WM_LOGO.naturalWidth) { const w = LG - (tegak ? 44 : 56), h = w * WM_LOGO.naturalHeight / WM_LOGO.naturalWidth; g.drawImage(WM_LOGO, (LG - w) / 2, (H - h) / 2, w, h); }
+  // logo: berdampingan di foto landscape, bersusun di foto portrait, jadi keduanya mengisi bloknya
+  if (WM_LOGO.naturalWidth) {
+    const hs = WM_LOGO.naturalHeight, gb = (sx, sw, x, y, h) => g.drawImage(WM_LOGO, sx, 0, sw, hs, x, y, sw * h / hs, h);
+    if (tegak) { const sl = 20, h = Math.min(124, (H - 2 * PAD - sl) / 2), y0 = (H - 2 * h - sl) / 2; WM_LG.forEach(([sx, sw], i) => gb(sx, sw, (LG - sw * h / hs) / 2, y0 + i * (h + sl), h)); }
+    else { const sl = 22, h = (LG - 56 - sl) * hs / (WM_LG[0][1] + WM_LG[1][1]); let x = 28; WM_LG.forEach(([sx, sw]) => { gb(sx, sw, x, (H - h) / 2, h); x += sw * h / hs + sl; }); }
+  }
   let y = PAD;
   grup.forEach((b, i) => {
-    if (i) { g.fillStyle = 'rgba(255,255,255,.2)'; g.fillRect(X0, y + 17, LB, 1.5); y += 37; }
+    if (i) { g.fillStyle = 'rgba(255,255,255,.2)'; g.fillRect(X0, y + 14, LB, 1.5); y += 31; }
     let x = X0;
     b.forEach((s, n) => {
       if (n) { g.fillStyle = 'rgba(255,255,255,.2)'; g.fillRect(x - SELA / 2 - 1, y, 1.5, tGr[i]); }
