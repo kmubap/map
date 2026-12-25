@@ -5,6 +5,7 @@ import shutil,os,re,sys
 S=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))+'/';D=os.path.abspath(sys.argv[1] if len(sys.argv)>1 else S+'../artefak')+'/'
 assert not S.startswith(D),'folder hasil tidak boleh memuat folder sumber';shutil.rmtree(D,ignore_errors=True)
 for d in('css','js','img','data'): os.makedirs(D+d)
+shutil.copytree(S+'vendor',D+'vendor',ignore=shutil.ignore_patterns('LICENSE*','images'))
 for f in('css/style.css','js/app.js','js/config.js','js/gerbang.js','js/wilayah.js','img/logo_jo.png','img/logo_wm.png','img/favicon.svg','data/meta.json','data/peta.enc.json','data/peta.tamu.json'): shutil.copy(S+f,D+f)
 WEB='https://kmubap.github.io/map/'
 s=open(S+'index.html').read()
@@ -26,16 +27,14 @@ r("(TAMU ? '' : '<button class=\"btn sm\" data-up=","('' && '<button class=\"btn
 r("if ('serviceWorker' in navigator && location.protocol === 'https:')","if (false)")
 r("const pipaColor = c => (c === '#ffffff' && BM[bmNow] && BM[bmNow].terang)","const pipaColor = c => (c === '#ffffff' && document.documentElement.dataset.tema === 'terang')")
 r("LS('tema', terang ? 'terang' : 'gelap'); };","LS('tema', terang ? 'terang' : 'gelap'); restylePipa(); progPeta(); progRender(); legend(); };")
-r("  if (C.FOTO_URL) { loadFoto(); loadProg(); } else { $('bFoto').title = 'Fitur foto belum aktif (FOTO_URL kosong di js/config.js)'; }","  pasLayar(); tiba.then(pasLayar); getProg();")
+r("  if (C.FOTO_URL) { loadFoto(); loadProg(); } else { $('bFoto').title = 'Fitur foto belum aktif (FOTO_URL kosong di js/config.js)'; }","  getProg();")
 r("function loadProg() {","/* Artefak tidak bisa membaca server, jadi memakai salinan data saat artefak terakhir diperbarui (data/progress.json). */\nfunction getProg() { fetch('data/progress.json', {cache: 'no-cache'}).then(r => r.ok ? r.json() : null).then(j => progTerima(j)).catch(() => progTerima([])); }\nfunction loadProg() {")
 # salinan sheet Progress: [[id, meter, tanggal, nama], ...]
 PJ=S+'../cwis05-webgis/progress.json'
 open(D+'data/progress.json','w').write(open(PJ).read() if os.path.exists(PJ) else '[]')
-r("function pulang() { map.setView(C.PUSAT, C.ZOOM); }","function pulang() { pasLayar(); }")
 s,n=re.subn(r"\nmap\.attributionControl\.addAttribution[^\n]*","",s);assert n==1
 r("(TAMU || !C.FOTO_URL || o.t === 'sr' || o.luar ? '' : '<button class=\"btn sm pri\" data-prog=\"' + esc(o.id) + '\">Isi progress</button>')","(o.t === 'sr' || o.luar ? '' : '<a class=\"btn sm pri\" target=\"_blank\" rel=\"noopener\" href=\""+WEB+"#isi=' + encodeURIComponent(o.id) + '\">Isi progress di WEBGIS</a>')")
 r("  if (location.hash === '#unggah') openUp();\n","")
-r("const pipaColor = c","/* Tanpa gambar satelit, tampilan awal memuat seluruh jaringan pipa. */\nfunction pasLayar() { map.invalidateSize({pan: false}); const b = G.pipa.getBounds(); if (b.isValid()) map.fitBounds(b, {padding: [30, 30], animate: false}); }\nconst pipaColor = c")
 s,n=re.subn(r"  TOUR\[3\]\[1\] = [^\n]*\];\n","",s);assert n==1
 i=s.index("const TOUR = [");j=s.index("];",i)
 s=s[:i]+'''const TOUR = [

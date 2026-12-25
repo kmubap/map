@@ -77,6 +77,11 @@ Data `data/peta.enc.json` dibuat dari *Titik SR Rencana & Realisasi.kmz* (30 Nov
 2. `python3 tools/artefak.py ../artefak` membuat versi artefak; perbarui artefak **MAP** di Claude dengan isinya.
 3. Setelah artefak MAP diperbarui, commit dan push ke GitHub.
 
+## Pustaka dan mode offline
+
+- Pustaka peta (Leaflet 1.9.4) dan huruf Geist disimpan di folder `vendor/`, tidak dimuat dari server luar.
+- Setelah sekali dibuka, web tetap bisa dibuka saat offline: jaringan pipa, manhole, pencarian, dan strip map. Gambar satelit, foto, progress, dan unggah tetap memerlukan internet.
+
 ## Catatan keamanan
 
 - Web dibuka dengan kode akses, atau **Masuk Sebagai Tamu** untuk melihat saja (tanpa unggah dan tanpa download). Karena ada mode tanpa kode, peta, foto, dan nama kontributor dapat dilihat siapa saja yang punya alamat web. Jangan unggah file `.geojson` asli ke sini. Data survei SR (termasuk data pribadi warga) **tidak** dimuat ke web sama sekali — yang tampil hanya titik SR rencana dari gambar kerja.

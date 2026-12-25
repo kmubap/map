@@ -38,7 +38,7 @@
 #gate .g-ey{position:absolute;right:4px;top:4px;width:40px;height:40px;display:grid;place-items:center;border:0;border-radius:8px;background:none;color:var(--gm);cursor:pointer}
 #gate .g-ey:hover{color:var(--gh)}#gate .g-ey[aria-pressed=true]{color:var(--ga)}
 #gate .g-ey svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-#gate .g-go{margin-top:12px;width:100%;height:46px;border:0;border-radius:10px;background:var(--ga);color:#fff;font:inherit;font-size:15px;font-weight:600;cursor:pointer;transition:filter .15s}
+#gate .g-go{margin-top:12px;width:100%;height:46px;border:0;border-radius:10px;background:#2b6fc0;color:#fff;font:inherit;font-size:15px;font-weight:600;cursor:pointer;transition:filter .15s}
 #gate .g-go:hover{filter:brightness(1.08)}#gate .g-go:disabled{opacity:.65;cursor:progress}
 #gate .g-tm{margin-top:10px;width:100%;height:46px;border:1px solid var(--gl);border-radius:10px;background:none;color:var(--gh);font:inherit;font-size:15px;font-weight:600;cursor:pointer;transition:background .15s}#gate .g-tm:hover{background:var(--gi)}#gate .g-tm:disabled{opacity:.65;cursor:progress}
 #gate button:focus-visible{outline:2px solid var(--ga);outline-offset:2px}
@@ -170,7 +170,7 @@
     return{maju:function(p){var n=performance.now(),dt=lt?Math.min(50,n-lt):16;lt=n;ps+=(p-ps)*(1-Math.exp(-dt/110));var q=ps*ps*(1.7-.7*ps);kirim({p:p});tempel(wt,440,q);wt.style.opacity=1-cl((q-.86)/.12);gr.style.opacity=1-cl(q/.3)},
       terbang:function(){de.appendChild(g);de.appendChild(c);de.style.overflow='hidden';wt.style.opacity=0;g.querySelectorAll('.g-lg,h1,.g-sb,.g-pr').forEach(function(e){e.style.transition='opacity .24s linear';e.style.opacity=0});kirim({go:1})}}}
   function show(){
-    var g=document.createElement('div');g.id='gate';try{if(localStorage.getItem('c05_tema')==='terang')g.className='li'}catch(_){}
+    var g=document.createElement('div');g.id='gate';g.setAttribute('role','dialog');g.setAttribute('aria-modal','true');g.setAttribute('aria-label','Kode akses WEBGIS');try{if(localStorage.getItem('c05_tema')==='terang')g.className='li'}catch(_){}
     g.innerHTML='<div class="g-bx"><div class="g-lg"><img src="img/logo_jo.png" width="147" height="64" alt="KMU-Abipraya Joint Operation"></div><h1>WEBGIS CWIS-05</h1><p class="g-sb" id="gate_s">Masukkan kode akses untuk membuka peta.</p><div class="g-st"><form autocomplete="off"><div class="g-f"><input type="password" id="gate_c" placeholder="Kode akses" aria-label="Kode akses" aria-describedby="gate_e" autofocus><button type="button" class="g-ey" aria-label="Tampilkan kode" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12Z"/><circle cx="12" cy="12" r="2.8"/></svg></button></div><button type="submit" class="g-go">Buka</button><button type="button" class="g-tm">Masuk Sebagai Tamu</button><div class="g-er" id="gate_e" role="alert"></div></form><div class="g-ld" role="progressbar" aria-label="Memuat peta" aria-valuemin="0" aria-valuemax="100">'+pipe()+'<div class="g-pr"><span id="gate_t">Membuka data</span><b id="gate_n">0%</b></div></div></div></div>';
     document.body.appendChild(g);
     var $=function(q){return g.querySelector(q)},f=$('form'),i=$('#gate_c'),e=$('#gate_e'),bt=$('.g-go'),tm=$('.g-tm'),ey=$('.g-ey'),L=$('.g-ld'),W=$('.g-m'),O=$('.g-pp');i.focus();

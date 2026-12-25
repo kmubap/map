@@ -9,11 +9,11 @@
 <link rel="manifest" href="manifest.webmanifest?v=6">
 <link rel="apple-touch-icon" href="img/ikon-webgis-ios-180.png">
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="WEBGIS CWIS-05"><meta name="apple-mobile-web-app-status-bar-style" content="black">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap">
-<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
-<link rel="stylesheet" href="css/style.css?v=20261225zm">
+<link rel="preload" href="vendor/geist/geist.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="vendor/leaflet/leaflet.css">
+<link rel="stylesheet" href="css/style.css?v=20261225zn">
 <script>try{if(localStorage.getItem('c05_tema')==='terang')document.documentElement.dataset.tema='terang'}catch(e){}</script>
-<script src="js/gerbang.js?v=20261225zm"></script>
+<script src="js/gerbang.js?v=20261225zn"></script>
 </head>
 <body>
 <header id="hd">
@@ -31,7 +31,8 @@
 <main id="wrap">
   <aside id="side">
     <div class="sec">
-      <input id="cari" type="search" placeholder="Cari, mis. MH-3473 atau P0329" autocomplete="off" list="dlCari">
+      <input id="cari" type="search" placeholder="Cari, mis. MH-3473 atau P0329" autocomplete="off" list="dlCari" aria-label="Cari ID manhole atau ruas pipa">
+      <div id="cariL" role="group" aria-label="Hasil pencarian" hidden></div>
       <datalist id="dlCari"></datalist>
       <p class="sm">Tekan Enter untuk menuju titik.</p>
     </div>
@@ -58,8 +59,9 @@
 
     <div class="sec">
       <h2><span class="hic"><svg class="s" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4zM12 16.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z"/></svg></span>Aktivitas lapangan</h2>
-      <div class="big" id="aFoto">0</div>
-      <p class="sm" id="aInfo">foto dokumentasi pada rentang tanggal di atas peta</p>
+      <div class="big" id="aFoto">–</div>
+      <p class="sm" id="aInfo">Memuat daftar foto…</p>
+      <button class="btn sm" id="aUlang" type="button" hidden>Muat ulang</button>
       <h3>Per jenis pekerjaan <small class="m">· klik untuk menyaring foto di peta</small></h3>
       <div id="actList"></div>
     </div>
@@ -90,7 +92,7 @@
     <div id="map"></div>
     <div id="dbar" class="glass">
       <button class="btn ic" id="dPrev" type="button" aria-label="Hari sebelumnya">‹</button>
-      <input type="date" id="dTgl">
+      <input type="date" id="dTgl" aria-label="Tanggal foto yang ditampilkan">
       <button class="btn ic" id="dNext" type="button" aria-label="Hari berikutnya">›</button>
       <select id="dRentang" aria-label="Rentang foto"><option value="1">1 hari</option><option value="7" selected>7 hari</option><option value="30">30 hari</option><option value="9999">Semua</option></select>
       <span class="sm" id="dInfo"></span>
@@ -136,7 +138,7 @@
       <label class="f atas">Lokasi: ID manhole / ruas pipa / titik SR — opsional<input id="fId" list="dlId" placeholder="mis. MH-3473 atau ruas P0329" autocomplete="off"></label>
       <datalist id="dlId"></datalist>
       <div class="loc" id="fLocCam">
-        <b>Lokasi foto: GPS saat ini</b>
+        <b>Lokasi foto</b>
         <p class="sm" id="fLs" role="status">–</p>
         <p class="sm" id="fJl"></p>
       </div>
@@ -237,7 +239,7 @@
 
 <!-- Lightbox -->
 <div class="ov dark" id="lb" hidden>
-  <div class="lbw">
+  <div class="lbw" role="dialog" aria-modal="true" aria-label="Foto dokumentasi">
     <div class="rel" id="lbS"></div>
     <div class="lbm"><b id="lbH"></b><div id="lbM"></div></div>
     <div class="lbn"><button class="btn" id="lbP" type="button" aria-label="Foto sebelumnya" title="Foto sebelumnya"><svg class="s" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button><span id="lbC"></span><button class="btn" id="lbN" type="button" aria-label="Foto berikutnya" title="Foto berikutnya"><svg class="s" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button><button class="btn" id="lbD" type="button" aria-label="Download foto" title="Download foto"><svg class="s" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4v11M7 10.5l5 5 5-5M5 20h14"/></svg></button><button class="btn tutup" id="lbX" type="button" aria-label="Tutup" title="Tutup"><svg class="s" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
@@ -246,18 +248,28 @@
 
 <!-- Panduan -->
 <div class="ov" id="tour" hidden>
-  <div class="cd" role="dialog" aria-modal="true">
+  <div class="cd" role="dialog" aria-modal="true" aria-labelledby="tH" aria-describedby="tB">
     <div class="chd"><h3 id="tH"></h3><span class="sm" id="tN"></span></div>
     <div class="cbd" id="tB"></div>
     <div class="cft"><button class="btn" id="tSkip" type="button">Lewati</button><button class="btn" id="tPrev" type="button">Kembali</button><button class="btn pri" id="tNext" type="button">Berikutnya</button></div>
   </div>
 </div>
 
+<!-- Konfirmasi sebelum foto kamera dibuang -->
+<div class="ov" id="tny" hidden>
+  <div class="cd pg" role="alertdialog" aria-modal="true" aria-labelledby="tnH" aria-describedby="tnT">
+    <h3 id="tnH">Buang foto?</h3>
+    <p id="tnT"></p>
+    <button class="btn pri" id="tnL" type="button">Lanjut mengisi</button>
+    <button class="btn" id="tnB" type="button">Buang foto</button>
+  </div>
+</div>
+
 <div id="toast" role="status" aria-live="polite"></div>
 
-<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
-<script src="js/config.js?v=20261225zm"></script>
-<script src="js/wilayah.js?v=20261225zm"></script>
-<script src="js/app.js?v=20261225zm"></script>
+<script src="vendor/leaflet/leaflet.js"></script>
+<script src="js/config.js?v=20261225zn"></script>
+<script src="js/wilayah.js?v=20261225zn"></script>
+<script src="js/app.js?v=20261225zn"></script>
 </body>
 </html>
