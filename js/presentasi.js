@@ -39,7 +39,7 @@ window.PRESENTASI = A => {
   const utama = (topik, angka, sat, kalimat, sub, ekstra) => '<section class="kt ku"><p class="tp">' + topik + '</p>' + (angka ? '<p class="ag">' + hit(angka) + (sat ? '<small>' + sat + '</small>' : '') + '</p>' : '') + '<h2>' + kalimat + '</h2>' + (sub ? '<p class="sb">' + sub + '</p>' : '') + (ekstra || '') + '</section>';
   const pipaIsi = r => '<div class="ppb" aria-hidden="true"><i style="width:' + (r ? Math.max(1.5, r * 100) : 0) + '%"></i></div>';
   const kartu = (isi, kls) => '<section class="kt ' + (kls || '') + '">' + isi + '</section>';
-  const kpi = (k, n, t, w) => '<section class="kt kk"><span class="ki"' + (w ? ' style="--w:' + w + '"' : '') + '>' + (IK[k] ? ik(k) : k) + '</span><b>' + hit(String(n)) + '</b><span>' + t + '</span></section>';
+  const kpi = (k, n, t, w) => '<section class="kt kk"><span class="psik"' + (w ? ' style="--w:' + w + '"' : '') + '>' + (IK[k] ? ik(k) : k) + '</span><b>' + hit(String(n)) + '</b><span>' + t + '</span></section>';
   const cincin = (a, b, nama, ket, w) => { const K = 2 * Math.PI * 52, r = rasio(a, b); return '<section class="kt psr"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52"/><circle class="isi" cx="60" cy="60" r="52" style="stroke:' + w + ';stroke-dasharray:' + Math.max(3, r * K) + ' ' + K + (r ? '' : ';display:none') + '"/></svg><div><b>' + hit(pct(a, b)) + '</b><span>' + nama + '</span></div><p>' + ket + '</p></section>'; };
   const baris = o => '<button type="button" class="psx" data-aksi="' + o.aksi + '" aria-pressed="' + !!o.on + '"><span class="nm">' + (o.w ? '<i style="background:' + o.w + '"></i>' : '') + o.n + '</span><span class="vl">' + o.v + '</span>' + bar(o.r, o.w) + '</button>';
   const langkah = (L0, i) => '<div class="psw" role="group" aria-label="Langkah">' + L0.map((t, k) => '<button type="button" data-aksi="langkah:' + k + '" aria-pressed="' + (k === i) + '">' + t + '</button>').join('') + '</div>';
@@ -150,22 +150,14 @@ window.PRESENTASI = A => {
         peta: (b, i) => { const F = terbaru(), p = F[i]; pakai({mode: 'netral'}); pin(F, p); if (p) kamera(L.latLng(p.lat, p.lng).toBounds(140), 18); else kamera(batas(P)); }});
     S.push({t: 'Ringkasan', isi: () => { const b = [['lapis', 'Lingkup', D.km + ' km pipa, ' + fmt(M.length) + ' manhole, ' + sh.length + ' shaft'], ['sisa', 'Sisa pekerjaan', ang(h.pb - h.pa) + ' m pipa, ' + ang(h.mb - h.ma) + ' manhole'], ['zona', 'Zona paling maju', D.adaMaju ? 'Zona ' + D.maju.z + ', pipa ' + pct(D.maju.h.pa, D.maju.h.pb) : 'Belum ada pemasangan tercatat'], ['maju', 'Item lain', D.lain.length ? D.lain.length + ' item sudah berjalan' : 'Belum ada progress tercatat']];
         if (C.FOTO_URL && A.fotoSt() === 'ok') b.push(['foto', 'Dokumentasi', D.F.length ? fmt(D.F.length) + ' foto, terakhir ' + dTxt(D.F[0].day) : 'Belum ada foto']);
-        return susunan(utama('Ringkasan', pct(h.pa, h.pb), '', 'pemasangan pipa', ringkasP + ' ' + A.dataSampai(), pipaIsi(rasio(h.pa, h.pb))) + '<div class="dua rk">' + b.map(([k, a, c]) => kartu('<span class="ki">' + ik(k) + '</span><div><b>' + a + '</b><p>' + c + '</p></div>', 'kb')).join('') + '</div>',
+        return susunan(utama('Ringkasan', pct(h.pa, h.pb), '', 'pemasangan pipa', ringkasP + ' ' + A.dataSampai(), pipaIsi(rasio(h.pa, h.pb))) + '<div class="dua rk">' + b.map(([k, a, c]) => kartu('<span class="psik">' + ik(k) + '</span><div><b>' + a + '</b><p>' + c + '</p></div>', 'kb')).join('') + '</div>',
           '<div class="psa"><button type="button" class="btn pri" data-aksi="strip">Lihat strip map</button>' + (C.FOTO_URL ? '<button type="button" class="btn" data-aksi="galeri">Buka galeri</button>' : '') + '<button type="button" class="btn" data-aksi="ulang">Ulangi paparan</button></div>'); },
       peta: b => { GF.clearLayers(); pakai({mode: 'prog', item: 'pasang', leg: legProg, air: true}); kamera(batas(P)); if (b) lukis(); }});
   }
 
-  /* ---------- Durasi ----------
-     Tiap langkah punya durasi yang sama (bisa diatur). Saat diputar otomatis waktunya mundur lalu pindah sendiri; saat manual menjadi patokan bagi pemapar. */
-  const DUR = [5, 8, 12, 20, 30]; let dur = DUR.includes(+A.LS('dur')) ? +A.LS('dur') : 8, tMulai = 0, tikT = 0;
-  const nL = s => s.n ? s.n() : 1, mnt = d => Math.floor(d / 60) + ':' + String(Math.floor(d % 60)).padStart(2, '0'), total = () => jum(S, nL) * dur;
-  function tik() {
-    const t = (performance.now() - tMulai) / 1000, r = Math.min(1, t / dur), w = $('pzW'); w.style.setProperty('--r', r); w.classList.toggle('lewat', !auto && t > dur);
-    $('pzWt').textContent = auto ? Math.max(0, Math.ceil(dur - t)) + ' dtk' : mnt(t); $('pzWd').textContent = auto ? 'tersisa' : 'dari ' + mnt(dur);
-    const s = document.querySelector('#pzS [aria-current] i'); if (s) s.style.width = (iL + (auto ? r : 1)) / nL(S[iS]) * 100 + '%';
-    if (auto && t >= dur) maju();
-  }
-  const waktuMulai = () => { tMulai = performance.now(); clearInterval(tikT); tikT = setInterval(tik, 200); tik(); };
+  /* ---------- Putar otomatis ---------- */
+  const DUR = [5, 8, 12, 20, 30]; let dur = DUR.includes(+A.LS('dur')) ? +A.LS('dur') : 8, jT = 0;
+  const nL = s => s.n ? s.n() : 1, jadwal = () => { clearTimeout(jT); if (auto) jT = setTimeout(maju, dur * 1000); };
 
   /* ---------- Kendali ---------- */
   function tampil(arah) {
@@ -175,9 +167,9 @@ window.PRESENTASI = A => {
     w.className = 'psw0 ' + (s.kls || '') + (auto ? ' otomatis' : ''); const bk = document.createElement('div'); bk.className = 'lp ' + (s.kls || ''); bk.append(c); k.append(bk); k.scrollTop = 0; w.style.setProperty('--dr', dur + 's');
     if (baru) { c.classList.add('mx'); c.style.setProperty('--ar', arah || 1); [...c.querySelectorAll('.kl>*,.dua>*,.moz>*,.kr>*')].forEach((e, n) => e.style.setProperty('--i', n)); naik(c); }
     if (s.sesudah) s.sesudah(i, c);
-    $('pzS').innerHTML = S.map((q, n) => '<button type="button" data-ke="' + n + '" title="' + q.t + ' · ' + mnt(nL(q) * dur) + '" aria-label="' + (n + 1) + '. ' + q.t + '"' + (n === iS ? ' aria-current="step"' : '') + '><i style="width:' + (n < iS ? 100 : n > iS ? 0 : (iL + (auto ? 0 : 1)) / nL(q) * 100) + '%"></i></button>').join('');
+    $('pzS').innerHTML = S.map((q, n) => '<button type="button" data-ke="' + n + '" title="' + q.t + '" aria-label="' + (n + 1) + '. ' + q.t + '"' + (n === iS ? ' aria-current="step"' : '') + '><i style="width:' + (n < iS ? 100 : n > iS ? 0 : (iL + 1) / nL(q) * 100) + '%"></i></button>').join('');
     $('pzC').textContent = (iS + 1) + ' / ' + S.length; $('pzT').textContent = s.t; $('pzB').disabled = !iS && !iL; $('pzJ').disabled = iS === S.length - 1 && iL === nL(s) - 1;
-    peta.invalidateSize({pan: false}); s.peta(baru, i); if (baru) waktuMulai();
+    peta.invalidateSize({pan: false}); s.peta(baru, i); if (baru) jadwal();
   }
   /* Angka menghitung naik saat bagian muncul */
   function naik(k) {
@@ -188,10 +180,10 @@ window.PRESENTASI = A => {
   function mundur() { if (iL) { iL--; pilih.hanya = null; tampil(-1); } else if (iS) { iS--; iL = nL(S[iS]) - 1; bersih(); tampil(-1); } }
   function ke(n, l) { const a = n >= iS ? 1 : -1; iS = n; iL = l || 0; bersih(); daftar(false); tampil(a); }
   const autoTanda = () => { $('pzO').setAttribute('aria-pressed', String(auto)); $('pzO').title = auto ? 'Jeda' : 'Putar otomatis'; $('pzO').setAttribute('aria-label', $('pzO').title); $('prs').firstElementChild.classList.toggle('otomatis', auto); };
-  function stopAuto() { if (!auto) return; auto = false; autoTanda(); tik(); }
+  function stopAuto() { if (!auto) return; auto = false; clearTimeout(jT); autoTanda(); }
   function daftar(b) {
     const d = $('pzD'); d.hidden = b === undefined ? !d.hidden : !b; $('pzI').setAttribute('aria-expanded', String(!d.hidden)); if (d.hidden) return;
-    d.innerHTML = '<div class="dft">' + S.map((q, n) => '<button type="button" data-ke="' + n + '"' + (n === iS ? ' aria-current="step"' : '') + '><span>' + (n + 1) + '</span>' + q.t + '<small>' + mnt(nL(q) * dur) + '</small></button>').join('') + '</div><div class="dfd"><p>Durasi tiap slide <b>total ' + mnt(total()) + '</b></p><div class="sg" role="group" aria-label="Durasi tiap slide">' + DUR.map(x => '<button type="button" data-dur="' + x + '" aria-pressed="' + (x === dur) + '">' + x + ' dtk</button>').join('') + '</div></div>'
+    d.innerHTML = '<div class="dft">' + S.map((q, n) => '<button type="button" data-ke="' + n + '"' + (n === iS ? ' aria-current="step"' : '') + '><span>' + (n + 1) + '</span>' + q.t + '</button>').join('') + '</div><div class="dfd"><p>Jeda putar otomatis</p><div class="sg" role="group" aria-label="Jeda putar otomatis">' + DUR.map(x => '<button type="button" data-dur="' + x + '" aria-pressed="' + (x === dur) + '">' + x + ' dtk</button>').join('') + '</div></div>'
       + (C.FOTO_URL ? '<div class="dfe"><button type="button" class="btn" data-eks="pptx">Unduh PPTX</button><button type="button" class="btn" data-eks="pdf">Unduh PDF</button></div>' : '');
   }
   function aksi(a) {
@@ -216,7 +208,7 @@ window.PRESENTASI = A => {
     if (!A.pipa()) return; $('prs').hidden = false; if (!siap) bangun(); susun(); iS = iL = 0; bersih(); auto = false; autoTanda(); daftar(false); $('pzP').innerHTML = '';
     const d = document.documentElement; if (!document.fullscreenElement && d.requestFullscreen) d.requestFullscreen().then(() => { layarPenuh = true; }).catch(() => {}); tampil(1); airJalan(); A.muat();
   }
-  function tutup() { if (unduh) return; auto = false; clearInterval(tikT); putaran++; $('prs').hidden = true; cancelAnimationFrame(air.raf); if (layarPenuh && document.fullscreenElement) document.exitFullscreen().catch(() => {}); layarPenuh = false; }
+  function tutup() { if (unduh) return; auto = false; clearTimeout(jT); putaran++; $('prs').hidden = true; cancelAnimationFrame(air.raf); if (layarPenuh && document.fullscreenElement) document.exitFullscreen().catch(() => {}); layarPenuh = false; }
   document.addEventListener('visibilitychange', () => { if (terbuka() && !document.hidden) airJalan(); });
 
   /* ---------- Ekspor ---------- */
@@ -233,10 +225,10 @@ window.PRESENTASI = A => {
   const penuh = () => { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().then(() => { layarPenuh = true; }).catch(() => {}); };
   $('pzF0').hidden = !document.documentElement.requestFullscreen; $('pzF0').onclick = penuh; document.addEventListener('fullscreenchange', () => { $('pzF0').setAttribute('aria-pressed', String(!!document.fullscreenElement)); });
   $('pzB').onclick = () => { stopAuto(); mundur(); }; $('pzJ').onclick = () => { stopAuto(); maju(); }; $('pzX').onclick = tutup; $('pzI').onclick = () => daftar();
-  $('pzO').onclick = () => { if (auto) { stopAuto(); return; } auto = true; autoTanda(); if ($('pzJ').disabled) ke(0); else waktuMulai(); };
+  $('pzO').onclick = () => { if (auto) { stopAuto(); return; } auto = true; autoTanda(); if ($('pzJ').disabled) ke(0); else jadwal(); };
   $('prs').addEventListener('click', e => {
     const k = e.target.closest('[data-ke]'), a = e.target.closest('[data-aksi]'), d = e.target.closest('[data-dur]'), x = e.target.closest('[data-eks]');
-    if (x) ekspor(x.dataset.eks); else if (d) { dur = +d.dataset.dur; A.LS('dur', dur); daftar(true); waktuMulai(); $('pzD').querySelector('[data-dur="' + dur + '"]').focus(); } else if (k) { stopAuto(); ke(+k.dataset.ke); } else if (a) aksi(a.dataset.aksi); else if (!e.target.closest('#pzI,#pzD')) daftar(false);
+    if (x) ekspor(x.dataset.eks); else if (d) { dur = +d.dataset.dur; A.LS('dur', dur); daftar(true); jadwal(); $('pzD').querySelector('[data-dur="' + dur + '"]').focus(); } else if (k) { stopAuto(); ke(+k.dataset.ke); } else if (a) aksi(a.dataset.aksi); else if (!e.target.closest('#pzI,#pzD')) daftar(false);
   });
   /* Papan ketik dan pointer presentasi (PageUp/PageDown) */
   addEventListener('keydown', e => {
