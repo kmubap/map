@@ -61,7 +61,13 @@ map.createPane('pPipa').style.zIndex = 410; map.createPane('pFoto').style.zIndex
 /* Garis pipa dan titik digambar di SATU kanvas. Bila kanvasnya terpisah, kanvas titik yang di atas menelan semua klik sehingga garis pipa tidak bisa diklik.
    Toleransi klik dilebarkan agar garis mudah dikenai, terutama dengan jari. */
 const KV = L.canvas({pane: 'pPipa', tolerance: matchMedia('(pointer:coarse)').matches ? 10 : 6});
-const titikAtas = () => { G.ok.eachLayer(l => l.bringToBack()); G.mh.bringToFront(); G.sr.bringToFront(); };
+const titikAtas = () => { G.ok.eachLayer(l => l.bringToBack()); G.shaft.bringToFront(); G.mh.bringToFront(); G.sr.bringToFront(); };
+/* Lambang shaft: segitiga = driving, kotak = arrival, belah ketupat = keduanya. */
+const Lambang = L.CircleMarker.extend({_updatePath() {
+  const R = this._renderer; if (!R._drawing || this._empty()) return; const c = R._ctx, p = this._point, q = this._radius, j = this.options.j; c.beginPath();
+  (j === 'D' ? [[0, -1.25], [1.15, .8], [-1.15, .8]] : j === 'A' ? [[-.9, -.9], [.9, -.9], [.9, .9], [-.9, .9]] : [[0, -1.3], [1.3, 0], [0, 1.3], [-1.3, 0]]).forEach(([a, b], i) => c[i ? 'lineTo' : 'moveTo'](p.x + a * q, p.y + b * q));
+  c.closePath(); R._fillStroke(c, this);
+}});
 
 const SR_WARNA = '#4ade80';
 /* Jenis pekerjaan untuk foto dokumentasi (urutan = urutan di formulir & panel). Kata kunci dipakai juga untuk foto lama. */
@@ -83,12 +89,13 @@ $('fJenis').innerHTML = JENIS.map(j => '<option>' + esc(j[1]) + '</option>').joi
 
 let PIPA, GARIS, MH, SR, FOTOS = [];
 const byId = new Map();            // id (huruf kecil) -> {t:'mh'|'sr', id, ll, layer}
-const G = {batas: L.featureGroup(), arah: L.featureGroup(), pipa: L.featureGroup(), mh: L.featureGroup(), sr: L.featureGroup(), ok: L.featureGroup(), foto: L.featureGroup()};
+const G = {batas: L.featureGroup(), arah: L.featureGroup(), pipa: L.featureGroup(), mh: L.featureGroup(), sr: L.featureGroup(), ok: L.featureGroup(), shaft: L.featureGroup(), foto: L.featureGroup()};
 const LY = [
   ['pipa', 'Jalur pipa', true],
   ['arah', 'Arah aliran', true],
   ['batas', 'Batas zona pekerjaan', true],
   ['mh', 'Manhole', true],
+  ['shaft', 'Titik shaft', true],
   ['ok', 'Tanda progress', true],
   ['foto', 'Foto dokumentasi pekerjaan', true],
   ['sr', 'Titik SR Rencana', false]
@@ -128,7 +135,7 @@ let zona = 0; const ZL = [], zCocok = z => !zona || (z || []).includes(zona), di
 const zTambah = (k, l, z) => { ZL.push({k, l, z}); G[k].addLayer(l); };
 function zonaSet(z, geser) {
   zona = +z || 0; map.closePopup();
-  ZL.forEach(o => { const ada = G[o.k].hasLayer(o.l), mau = zCocok(o.z); if (ada === mau) return; if (!mau) { G[o.k].removeLayer(o.l); return; } if (o.l.setRadius) o.l.setRadius(nearZoomR()); G[o.k].addLayer(o.l); });
+  ZL.forEach(o => { const ada = G[o.k].hasLayer(o.l), mau = zCocok(o.z); if (ada === mau) return; if (!mau) { G[o.k].removeLayer(o.l); return; } if (o.l.setRadius) o.l.setRadius(o.k === 'shaft' ? shR() : nearZoomR()); G[o.k].addLayer(o.l); });
   titikAtas(); restylePipa(); ringkas(); progRender(); legend(); renderFoto(); zonaUi();
   if (geser === false) return;
   if (!zona) { pulang(); return; }
@@ -174,13 +181,15 @@ function selPipa(l) {
   pipaSel = l; if (l) { l.setStyle({weight: 7, color: '#ff7a69'}); l.bringToFront(); titikAtas(); }
 }
 map.on('popupclose', e => { if (pipaSel && e.popup && e.popup._source === pipaSel) selPipa(null); });
+const shR = () => nearZoomR() + (map.getZoom() >= 16.5 ? 6 : 3.5);
 function buildMh() {
-  G.mh.clearLayers();
+  G.mh.clearLayers(); G.shaft.clearLayers();
   MH.features.forEach(f => {
     const id = f.properties.manhole_id, ll = [f.geometry.coordinates[1], f.geometry.coordinates[0]];
     const o = {t: 'mh', id, ll, z: f.properties.zona, luar: f.properties.luar}; byId.set(id.toLowerCase(), o);
     o.layer = L.circleMarker(ll, {pane: 'pPipa', renderer: KV, radius: nearZoomR(), color: '#fff', weight: 1.5, fillColor: '#0f1a33', fillOpacity: 1}).bindTooltip(id, {direction: 'top'}).bindPopup(() => popTitik(o), {maxWidth: 340, autoPanPaddingTopLeft: [10, 76], autoPanPaddingBottomRight: [60, 20]});
     zTambah('mh', o.layer, o.z);
+    const q = f.properties.shaft; if (q) zTambah('shaft', new Lambang(ll, {pane: 'pPipa', renderer: KV, j: q.j, radius: shR(), color: '#111827', weight: 1.5, dashArray: q.est ? '3 2' : null, fillColor: SHJ[q.j][1], fillOpacity: 1}).bindTooltip(id + ' · ' + shTeks(q), {direction: 'top'}).bindPopup(() => popTitik(o), {maxWidth: 340, autoPanPaddingTopLeft: [10, 76], autoPanPaddingBottomRight: [60, 20]}), o.z);
   });
 }
 function buildSr() {
@@ -192,7 +201,7 @@ function buildSr() {
     zTambah('sr', o.layer, o.z);
   });
 }
-map.on('zoomend', () => { const r = nearZoomR(); G.mh.eachLayer(l => l.setRadius && l.setRadius(r)); G.sr.eachLayer(l => l.setRadius && l.setRadius(r)); });
+map.on('zoomend', () => { const r = nearZoomR(); G.mh.eachLayer(l => l.setRadius && l.setRadius(r)); G.sr.eachLayer(l => l.setRadius && l.setRadius(r)); G.shaft.eachLayer(l => l.setRadius(shR())); });
 
 function showLayerOf(o) {
   const k = {sr: 'sr', mh: 'mh', pipa: 'pipa'}[o && o.t]; if (!k) return;
@@ -209,6 +218,7 @@ function legend() {
   h += '<div class="lg"><span class="sw pts" style="border-color:' + BATAS + '"></span>Batas zona pekerjaan</div>';
   h += '<div class="lg"><svg class="pnh" viewBox="0 0 24 12" aria-hidden="true"><path d="M4 1.500L20 6 4 10.500 7.500 6z" fill="none" stroke="' + pipaColor('#ffffff') + '" stroke-width="1.600"/></svg>Arah aliran</div>';
   h += '<div class="lg"><span class="dot" style="background:#0f1a33"></span>Manhole</div>';
+  const sq = MH.features.filter(f => mhShaft(f) && zCocok(f.properties.zona)); h += Object.entries(SHJ).map(([k, [n]]) => { const j = sq.filter(f => mhShaft(f).j === k).length; return j ? '<div class="lg"><i class="shi ' + k + '"></i>' + n + '<small class="m">' + j + ' unit</small></div>' : ''; }).join('');
   h += '<div class="lg"><span class="sw tep" style="background:#43b02a;--t:' + prTepi() + '"></span>Pipa selesai (bergaris tepi)</div><div class="lg"><span class="dot" style="background:' + PR_MH + '"></span>Manhole selesai</div>';
   h += '<div class="lg"><span class="dot" style="background:' + SR_WARNA + '"></span>Titik SR Rencana</div>';
   h += '<div class="lg"><span class="fmk" style="width:18px;height:18px"><span></span></span>Foto dokumentasi · warna = jenis pekerjaan (lihat Aktivitas lapangan)</div>';
@@ -231,21 +241,26 @@ function fillLists() {
    Kode di sheet: 'P0300' untuk pemasangan, 'P0300/galian' untuk item lain.
    PROG: kode huruf kecil -> {m: meter selesai (manhole: 1/0), tg, n}. */
 const terbuka = f => f.properties.metode !== 'Pipe jacking', semuaT = () => true, tidakAda = () => false;
-let MHJ = null; // manhole di jalur jacking: galiannya berupa shaft
-const mhJack = f => { if (!MHJ) { MHJ = new Set(); PIPA.features.filter(x => !terbuka(x)).forEach(x => { MHJ.add(x.properties.dari); MHJ.add(x.properties.ke); }); } return MHJ.has(f.properties.manhole_id) && f.properties.manhole_id !== 'WW11'; };
-const mhGali = f => !mhJack(f) && f.properties.manhole_id !== 'WW11';
+/* Shaft pipe jacking berada di manhole: j = D driving, A arrival, DA keduanya; k = kode di gambar; est = belum ada di gambar, diperkirakan dari urutannya. */
+const SHJ = {D: ['Driving shaft', '#ff3b30'], A: ['Arrival shaft', '#ffcc00'], DA: ['Driving/arrival shaft', '#ff8a00']};
+const mhShaft = f => f.properties.shaft || null, shTeks = q => SHJ[q.j][0] + (q.k ? ' (' + q.k + ')' : q.est ? ' (perkiraan)' : '');
+const mhGali = f => !mhShaft(f) && f.properties.manhole_id !== 'WW11'; // galian di titik shaft dihitung sebagai pekerjaan shaft
 /* [kunci, nama di panel, nama untuk pipa, nama untuk manhole, berlaku untuk pipa?, berlaku untuk manhole?] */
 const ITEM = [
   ['pasang', 'Pemasangan pipa & manhole', 'Pemasangan pipa', 'Pemasangan manhole', semuaT, semuaT],
   ['galian', 'Galian tanah', 'Galian tanah', 'Galian tanah', terbuka, mhGali],
-  ['shaft', 'Shaft jacking', '', 'Shaft jacking (driving/arrival)', tidakAda, mhJack],
+  ['shaft', 'Shaft jacking', '', 'Shaft', tidakAda, f => !!mhShaft(f)],
   ['invert', 'Beton invert manhole', '', 'Beton invert', tidakAda, semuaT],
   ['tutup', 'Tutup manhole', '', 'Pemasangan tutup manhole', tidakAda, semuaT],
   ['urugan', 'Urugan & pemadatan', 'Urugan & pemadatan', 'Urugan & pemadatan', terbuka, mhGali],
   ['jalan', 'Perbaikan jalan', 'Perbaikan jalan', 'Perbaikan jalan', terbuka, semuaT]
 ];
 const itDef = k => ITEM.find(x => x[0] === k), prKode = (id, it) => id.toLowerCase() + (it === 'pasang' ? '' : '/' + it);
-const itUntuk = o => ITEM.filter(x => o.t === 'pipa' ? x[4](o.f) : o.t === 'mh' && x[5]({properties: {manhole_id: o.id}}));
+const itUntuk = o => ITEM.filter(x => o.t === 'pipa' ? x[4](o.f) : o.t === 'mh' && x[5](stMhF(o.id)));
+const itNama = (o, x) => o.t === 'pipa' ? x[2] : x[0] === 'shaft' ? SHJ[mhShaft(stMhF(o.id)).j][0] : x[3];
+/* Bar untuk manhole; khusus item shaft dirinci per jenis shaft. */
+const mhBar = (m, kls) => { if (!m.length) return ''; const j = L0 => L0.reduce((a, f) => a + prMh(f), 0); if (prI !== 'shaft') return prBar('Manhole', j(m), m.length, 'manhole', kls); return prBar('Shaft', j(m), m.length, 'shaft', kls); };
+const shBar = m => Object.entries(SHJ).map(([k, [n, c]]) => { const L0 = m.filter(f => mhShaft(f) && mhShaft(f).j === k); return L0.length ? prBar('<i class="shi ' + k + '"></i>' + n, L0.reduce((a, f) => a + prMh(f), 0), L0.length, 'shaft', 'jn', c) : ''; }).join('');
 let prI = 'pasang';
 const PROG = new Map(); let prG = 'zona', prSiap = false, prLama = false;
 const prLen = f => f.properties.length_m || 0;
@@ -256,7 +271,7 @@ const prBar = (nama, a, b, sat, kls, warna) => '<div class="pr ' + (kls || '') +
 function progRender() {
   if (!PIPA) return;
   const D = itDef(prI), J = (L0, f) => L0.reduce((a, x) => a + f(x, prI), 0), pp = L0 => L0.filter(f => dihitung(f) && D[4](f)), mm = L0 => L0.filter(f => dihitung(f) && D[5](f));
-  const bar = (p, m, kp, km) => (p.length ? prBar('Pipa', J(p, prPipa), J(p, prLen), 'm', kp) : '') + (m.length ? prBar('Manhole', J(m, prMh), m.length, 'manhole', km) : ''), P0 = pp(zPipa());
+  const bar = (p, m, kp, km) => (p.length ? prBar('Pipa', J(p, prPipa), J(p, prLen), 'm', kp) : '') + mhBar(m, km), P0 = pp(zPipa());
   $('prIt').value = prI; $('prRing').textContent = zona ? '· Zona ' + zona : '';
   $('prTot').innerHTML = bar(P0, mm(MH.features.filter(f => zCocok(f.properties.zona))), 'bs', 'bs mh') || '<p class="sm">Tidak ada item ini di Zona ' + zona + '.</p>';
   document.querySelectorAll('[data-prg]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.prg === prG)));
@@ -266,7 +281,7 @@ function progRender() {
       return isi ? '<button type="button" class="prz" data-z="' + z + '" aria-pressed="' + (z === zona) + '" title="Tampilkan Zona ' + z + ' di peta"><strong>Zona ' + z + '</strong>' + isi + '</button>' : '';
     }).join('');
   } else {
-    $('prList').innerHTML = Object.entries(C.LAYER_PIPA).map(([c, n]) => { const p = P0.filter(f => f.properties.layer === c); return p.length ? prBar('<i class="sw" style="background:' + pipaColor(c) + '"></i>' + esc(n), J(p, prPipa), J(p, prLen), 'm', 'jn', pipaColor(c)) : ''; }).join('') || '<p class="sm" style="margin-top:12px">Item ini hanya untuk manhole.</p>';
+    $('prList').innerHTML = Object.entries(C.LAYER_PIPA).map(([c, n]) => { const p = P0.filter(f => f.properties.layer === c); return p.length ? prBar('<i class="sw" style="background:' + pipaColor(c) + '"></i>' + esc(n), J(p, prPipa), J(p, prLen), 'm', 'jn', pipaColor(c)) : ''; }).join('') || (prI === 'shaft' ? shBar(MH.features.filter(f => dihitung(f) && zCocok(f.properties.zona))) : '<p class="sm" style="margin-top:12px">Item ini hanya untuk manhole.</p>');
   }
   let ak = ''; PROG.forEach(q => { if (q.tg > ak) ak = q.tg; });
   $('prInfo').textContent = (ak ? 'Data sampai ' + dTxt(ak) + '.' : prSiap ? 'Belum ada progress yang diisi.' : prLama ? 'Data progress belum bisa dimuat.' : 'Memuat data progress…') + (prG === 'zona' ? ' Manhole di batas zona dihitung di kedua zona.' : '') + (TAMU || !C.FOTO_URL ? '' : ' Untuk mengisi, klik garis pipa atau manhole di peta.');
@@ -301,7 +316,7 @@ function progNilai(o, it) {
 }
 function progBaris(o) {
   if (o.t === 'sr') return ''; if (o.luar) return '<tr><td>Catatan</td><td>Tidak ada di rekap ruas, jadi tidak dihitung</td></tr>';
-  return '<tr><td>Progress</td><td>' + itUntuk(o).map(x => { const v = progNilai(o, x[0]); return '<div class="pit"' + (v.m && v.q ? ' title="' + esc(dTxt(v.q.tg) + (v.q.n ? ' · ' + v.q.n : '')) + '"' : '') + '><span>' + esc(o.t === 'pipa' ? x[2] : x[3]) + '</span><b class="' + (v.m ? 'prok' : 'prno') + '">' + v.t + '</b></div>'; }).join('') + '</td></tr>';
+  return '<tr><td>Progress</td><td>' + itUntuk(o).map(x => { const v = progNilai(o, x[0]); return '<div class="pit"' + (v.m && v.q ? ' title="' + esc(dTxt(v.q.tg) + (v.q.n ? ' · ' + v.q.n : '')) + '"' : '') + '><span>' + esc(itNama(o, x)) + '</span><b class="' + (v.m ? 'prok' : 'prno') + '">' + v.t + '</b></div>'; }).join('') + '</td></tr>';
 }
 /* Formulir progress */
 let prO = null, prF = 'pasang', prS = '0', prKirim = false;
@@ -314,7 +329,7 @@ function progBuka(id) {
   prO = o; map.closePopup(); const pipa = o.t === 'pipa', t = ymd(new Date()), L0 = itUntuk(o);
   $('prH').textContent = 'Progress ' + (pipa ? (o.dari && o.ke ? o.dari + ' – ' + o.ke : 'ruas ' + o.id) : 'manhole ' + o.id);
   $('prKet').textContent = pipa ? 'Ruas ' + o.id + ' · ' + jenisPipa(o.f.properties) + ' · panjang ' + fmt(prLen(o.f), 1) + ' m' : 'Manhole ' + o.id + (o.z && o.z[0] ? ' · Zona ' + o.z.join(' dan ') : '');
-  $('prFi').innerHTML = L0.map(x => { const v = progNilai(o, x[0]); return '<option value="' + x[0] + '">' + esc(pipa ? x[2] : x[3]) + (v.m ? ' — ' + v.t.toLowerCase() : '') + '</option>'; }).join('');
+  $('prFi').innerHTML = L0.map(x => { const v = progNilai(o, x[0]); return '<option value="' + x[0] + '">' + esc(itNama(o, x)) + (v.m ? ' — ' + v.t.toLowerCase() : '') + '</option>'; }).join('');
   $('prSeb').hidden = !pipa; $('prTgl').max = t; $('prTgl').min = '2026-10-19'; $('prTgl').value = t; $('prNama').value = LS('nama'); $('prPin').value = LS('pin');
   prItem(L0.some(x => x[0] === prI) ? prI : 'pasang'); $('prm').hidden = false; $('prm').querySelector('.cbd').scrollTop = 0;
 }
@@ -332,10 +347,10 @@ async function progSimpan() {
   if (!nama) { e.textContent = 'Isi nama pengisi.'; return; } if (!pin) { e.textContent = 'Isi kode unggah.'; return; }
   prKirim = true; $('prOk').disabled = $('prBatal').disabled = $('prX').disabled = true; $('prOk').textContent = 'Menyimpan…';
   try {
-    const j = await fPost({kode_akses: pin, aksi: 'progress', jenis: pipa ? 'Pipa' : 'Manhole', kode: prO.id + (prF === 'pasang' ? '' : '/' + prF), zona: (prO.z || []).join(' & '), uraian: itDef(prF)[pipa ? 2 : 3] + (pipa ? ' · ' + jenisPipa(prO.f.properties) : ''), panjang: pipa ? pj : 1, terpasang: m, tanggal: tg, nama});
+    const j = await fPost({kode_akses: pin, aksi: 'progress', jenis: pipa ? 'Pipa' : 'Manhole', kode: prO.id + (prF === 'pasang' ? '' : '/' + prF), zona: (prO.z || []).join(' & '), uraian: itNama(prO, itDef(prF)) + (pipa ? ' · ' + jenisPipa(prO.f.properties) : ''), panjang: pipa ? pj : 1, terpasang: m, tanggal: tg, nama});
     if (!j.ok) { if (j.pesan === SALAH) { $('prPin').value = ''; $('prPin').focus(); throw new Error('Kode unggah salah. Progress belum disimpan.'); } throw new Error(!j.progress && /koordinat/i.test(j.pesan || '') ? 'Server belum mendukung progress. Pasang Code.gs yang baru dulu.' : j.pesan || 'Server menolak data.'); }
     LS('nama', nama); LS('pin', pin); PROG.set(prKode(prO.id, prF), {m, tg, n: nama}); prSiap = true; progPeta(); progRender();
-    prKirim = false; prTutup(); toast(itDef(prF)[pipa ? 2 : 3] + ' ' + prO.id + ' tersimpan');
+    prKirim = false; prTutup(); toast(itNama(prO, itDef(prF)) + ' ' + prO.id + ' tersimpan');
   } catch (x) { e.textContent = x instanceof TypeError ? 'Koneksi terputus atau server tidak terjangkau. Progress belum disimpan.' : x.message; }
   finally { prKirim = false; $('prOk').disabled = $('prBatal').disabled = $('prX').disabled = false; $('prOk').textContent = 'Simpan'; }
 }
@@ -347,7 +362,9 @@ function popTitik(o) {
   let h = '<h4>' + esc(o.id) + '</h4><table class="pp">';
   if (o.z && o.z[0]) h += '<tr><td>Zona</td><td>' + o.z.join(' dan ') + '</td></tr>';
   if (o.t === 'mh') {
-    h += '<tr><td>Jenis</td><td>Manhole</td></tr>';
+    const mf = stMhF(o.id).properties; h += '<tr><td>Jenis</td><td>Manhole</td></tr>';
+    if (mf.shaft) h += '<tr><td>Shaft</td><td><i class="shi ' + mf.shaft.j + '"></i> ' + shTeks(mf.shaft) + (mf.shaft.est ? '<br><small class="m">Belum ada di gambar, diperkirakan dari urutan shaft</small>' : '') + '</td></tr>';
+    if (mf.dlm) h += '<tr><td>Kedalaman</td><td>' + fmt(mf.dlm, 2) + ' m <small class="m">muka tanah ke dasar pipa</small></td></tr>';
     const terhubung = [...byId.values()].filter(x => x.t === 'pipa' && (x.dari === o.id || x.ke === o.id));
     if (terhubung.length) h += '<tr><td>Pipa terhubung</td><td>' + terhubung.map(x => esc(x.dari === o.id ? (x.ke || x.id) : (x.dari || x.id))).join(', ') + '</td></tr>';
   } else if (o.t === 'pipa') {
@@ -402,11 +419,13 @@ const stKel = () => ST.m === 'zona'
   : Object.entries(C.LAYER_PIPA).map(([c, n]) => [c, n, f => f.properties.layer === c]);
 let MHF = null; const stMhF = id => { if (!MHF) MHF = new Map(MH.features.map(f => [f.properties.manhole_id, f])); return MHF.get(id); };
 const stMh = L0 => [...new Set(L0.flatMap(f => [f.properties.dari, f.properties.ke]))].map(stMhF).filter(Boolean);
+/* Lambang shaft di atas titik manhole */
+const stShaft = (q, X, y) => { const c = y + 8; return '<path class="stem" d="M' + X + ' ' + (c + 5) + 'V' + (y + 19) + '"/><path class="shp" d="' + (q.j === 'D' ? 'M' + X + ' ' + (c - 7) + 'l7 12h-14z' : q.j === 'A' ? 'M' + (X - 5.5) + ' ' + (c - 6) + 'h11v11h-11z' : 'M' + X + ' ' + (c - 8) + 'l7 7-7 7-7-7z') + '" fill="' + SHJ[q.j][1] + '"' + (q.est ? ' stroke-dasharray="3 2"' : '') + '/>'; };
 /* Pita abu-abu bergaris warna pipa = belum; terisi penuh warna pipa = selesai. Skala jalur dirapatkan sedikit bila dengan begitu muat satu baris; selebihnya dilipat. */
 function stGambar(jl, W) {
-  const PX = 20, TB = 64, D = itDef(prI), brs = [[]], lebar = k => jl.r.reduce((a, f) => a + Math.max(34, prLen(f) * k), 0); let x = 0, lw = 0, SK = 1.7;
+  const PX = 20, TB = 64, D = itDef(prI), brs = [[]], lebar = k => jl.r.reduce((a, f) => a + Math.max(40, prLen(f) * k), 0); let x = 0, lw = 0, SK = 1.7;
   for (let k = 1.7; k >= 1.1; k -= .05) if (lebar(k) <= W - PX * 2) { SK = k; break; }
-  jl.r.forEach(f => { const w = Math.min(W - PX * 2, Math.max(34, prLen(f) * SK)); if (x && x + w > W - PX * 2) { brs.push([]); x = 0; } brs[brs.length - 1].push({f, x, w}); x += w; lw = Math.max(lw, x); });
+  jl.r.forEach(f => { const w = Math.min(W - PX * 2, Math.max(40, prLen(f) * SK)); if (x && x + w > W - PX * 2) { brs.push([]); x = 0; } brs[brs.length - 1].push({f, x, w}); x += w; lw = Math.max(lw, x); });
   let h = '';
   brs.forEach((b, i) => {
     const y = i * TB; let akhir = -99;
@@ -419,7 +438,7 @@ function stGambar(jl, W) {
     const u = b[b.length - 1], tt = b.map(q => [q.f.properties.dari, PX + q.x]).concat([[u.f.properties.ke, PX + u.x + u.w]]);
     tt.forEach(([id, X], n) => {
       const g = stMhF(id), ok = g && D[5](g) && prMh(g), ujung = n === tt.length - 1, tulis = ujung || n === 0 || (X - akhir >= 33 && tt[tt.length - 1][1] - X >= 33); if (tulis) akhir = X;
-      h += '<g data-sid="' + esc(id) + '"><title>' + esc(id) + (g && D[5](g) ? (ok ? ' · selesai' : ' · belum') : '') + '</title><circle cx="' + X + '" cy="' + (y + 25) + '" r="9" fill="transparent"/><circle class="stm' + (ok ? ' ok' : '') + '" cx="' + X + '" cy="' + (y + 25) + '" r="6"/>' + (tulis ? '<text class="stq" x="' + X + '" y="' + (y + 48) + '">' + esc(id.replace(/^MH-/, '')) + '</text>' : '') + '</g>';
+      h += '<g data-sid="' + esc(id) + '"><title>' + esc(id) + (g && D[5](g) ? (ok ? ' · selesai' : ' · belum') : '') + (g && mhShaft(g) ? ' · ' + shTeks(mhShaft(g)) : '') + '</title>' + (g && mhShaft(g) ? stShaft(mhShaft(g), X, y) : '') + '<circle cx="' + X + '" cy="' + (y + 25) + '" r="9" fill="transparent"/><circle class="stm' + (ok ? ' ok' : '') + '" cx="' + X + '" cy="' + (y + 25) + '" r="6"/>' + (tulis ? '<text class="stq" x="' + X + '" y="' + (y + 48) + '">' + esc(id.replace(/^MH-/, '')) + '</text>' : '') + '</g>';
     });
   });
   const w = Math.ceil(lw + PX * 2), H = brs.length * TB - 12;
@@ -447,14 +466,14 @@ function stRender() {
   const L0 = P1.filter(f => !ST.s || String(zn ? f.properties.layer : f.properties.zona) === ST.s), M0 = stMh(L0), pj = L0.filter(D[4]), mj = M0.filter(D[5]);
   // per jenis pipa dipecah lagi per zona supaya daftarnya tidak menjadi satu deret panjang
   const bag = (zn ? [['', L0]] : [...new Set(L0.map(f => f.properties.zona))].sort().map(z => ['Zona ' + z, L0.filter(f => f.properties.zona === z)])).map(([n, l]) => ({n, l, J: stJalur(l)}));
-  $('stJ').textContent = kel[1] + (ST.s ? ' · ' + sb.find(x => x[0] === ST.s)[1] : ''); $('stI').textContent = fmt(jum(L0, prLen), 1) + ' m · ' + fmt(L0.length) + ' ruas · ' + fmt(M0.length) + ' manhole · ' + fmt(jum(bag, b => b.J.length)) + ' jalur';
-  $('stT').innerHTML = (pj.length ? prBar('Pipa', jum(pj, prPipa), jum(pj, prLen), 'm', 'bs') : '') + (mj.length ? prBar('Manhole', jum(mj, prMh), mj.length, 'manhole', 'bs mh') : '') + (pj.length || mj.length ? '' : '<p class="sm">Item ini tidak ada di kelompok yang dipilih.</p>');
+  $('stJ').textContent = kel[1] + (ST.s ? ' · ' + sb.find(x => x[0] === ST.s)[1] : ''); $('stI').textContent = fmt(jum(L0, prLen), 1) + ' m · ' + fmt(L0.length) + ' ruas · ' + fmt(M0.length) + ' manhole · ' + (M0.some(mhShaft) ? fmt(M0.filter(mhShaft).length) + ' shaft · ' : '') + fmt(jum(bag, b => b.J.length)) + ' jalur';
+  $('stT').innerHTML = (pj.length ? prBar('Pipa', jum(pj, prPipa), jum(pj, prLen), 'm', 'bs') : '') + mhBar(mj, 'bs mh') + (pj.length || mj.length ? '' : '<p class="sm">Item ini tidak ada di kelompok yang dipilih.</p>');
   const w0 = new Map(); L0.forEach(f => w0.set(f.properties.layer, (w0.get(f.properties.layer) || 0) + prLen(f))); const c0 = pipaColor([...w0].sort((a, b) => b[1] - a[1])[0][0]);
-  $('stG').innerHTML = (pj.length ? '<span><i class="gb" style="border-color:' + c0 + '"></i>Pipa belum</span><span><i class="gb" style="border-color:' + c0 + ';background:' + c0 + '"></i>Pipa selesai</span>' : '') + (mj.length ? '<span><i class="gm"></i>Manhole belum</span><span><i class="gm ok"></i>Manhole selesai</span>' : '') + (zn && sb.length > 1 && !ST.s ? sb.map(([c, n]) => '<span><i class="sw" style="background:' + pipaColor(c) + '"></i>' + esc(n) + '</span>').join('') : '') + '<em>Klik ruas atau manhole untuk rincian' + (TAMU || !C.FOTO_URL ? '' : ' dan isi progress') + '</em>';
+  $('stG').innerHTML = (pj.length ? '<span><i class="gb" style="border-color:' + c0 + '"></i>Pipa belum</span><span><i class="gb" style="border-color:' + c0 + ';background:' + c0 + '"></i>Pipa selesai</span>' : '') + (mj.length ? '<span><i class="gm"></i>Manhole belum</span><span><i class="gm ok"></i>Manhole selesai</span>' : '') + Object.entries(SHJ).filter(([k]) => M0.some(f => mhShaft(f) && mhShaft(f).j === k)).map(([k, [n]]) => '<span><i class="shi ' + k + '"></i>' + n + '</span>').join('') + (M0.some(f => mhShaft(f) && mhShaft(f).est) ? '<span><i class="shi A est"></i>Shaft perkiraan</span>' : '') + (zn && sb.length > 1 && !ST.s ? sb.map(([c, n]) => '<span><i class="sw" style="background:' + pipaColor(c) + '"></i>' + esc(n) + '</span>').join('') : '') + '<em>Klik ruas atau manhole untuk rincian' + (TAMU || !C.FOTO_URL ? '' : ' dan isi progress') + '</em>';
   stLebar = $('stL').clientWidth; const W = stLebar - (stLebar > 760 ? 264 : 0) - 2; let no = 0;
   $('stL').innerHTML = bag.map(b => (b.n ? '<h4 class="stz"><span>' + b.n + '</span><small>' + fmt(jum(b.l, prLen), 1) + ' m · ' + fmt(b.J.length) + ' jalur</small><b>' + stNilai(b.l).t + '</b></h4>' : '') + b.J.map(jl => {
-    const a = jl.r[0].properties.dari, z = jl.r[jl.r.length - 1].properties.ke, n = stNama(jl), v = stNilai(jl.r);
-    return '<article class="stj"><header><i>' + (++no) + '</i><div><b>' + esc(n || 'Jalur ' + a) + '</b><small>' + esc(a + ' → ' + z) + '</small><small>' + fmt(jl.L, 1) + ' m · ' + jl.r.length + ' ruas</small>' + (v.x ? '' : '<div class="stv">' + stMini(v) + '<strong>' + v.t + '</strong></div>') + '</div></header>' + stGambar(jl, W) + '</article>'; }).join('')).join('');
+    const a = jl.r[0].properties.dari, z = jl.r[jl.r.length - 1].properties.ke, n = stNama(jl), v = stNilai(jl.r), n0 = stMh(jl.r).filter(mhShaft).length;
+    return '<article class="stj"><header><i>' + (++no) + '</i><div><b>' + esc(n || 'Jalur ' + a) + '</b><small>' + esc(a + ' → ' + z) + '</small><small>' + fmt(jl.L, 1) + ' m · ' + jl.r.length + ' ruas' + (n0 ? ' · ' + n0 + ' shaft' : '') + '</small>' + (v.x ? '' : '<div class="stv">' + stMini(v) + '<strong>' + v.t + '</strong></div>') + '</div></header>' + stGambar(jl, W) + '</article>'; }).join('')).join('');
 }
 $('stIt').innerHTML = $('prIt').innerHTML; $('stIt').onchange = () => { prI = $('stIt').value; progPeta(); progRender(); };
 $('stS').onchange = () => { ST.s = $('stS').value; stRender(); };
@@ -1044,7 +1063,7 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.se
 /* ---------- Panduan singkat ---------- */
 const TOUR = [
   ['Selamat datang di WEBGIS CWIS-05', 'Peta ini menampilkan jalur pipa dan manhole proyek beserta foto dokumentasi semua jenis pekerjaan lapangan — galian pipa, jacking, manhole, sambungan rumah, test pit, pengembalian kondisi, K3 — yang terikat ke titik GPS.'],
-  ['Cari & lihat titik', 'Ketik ID manhole (mis. MH-3473) atau ruas pipa (mis. P0329) di kolom cari, lalu Enter. Pakai pilihan zona untuk menampilkan satu zona pekerjaan saja. Klik manhole atau jalur pipa di peta untuk melihat detail (panjang ruas, manhole ujung), foto, dan tombol navigasi.'],
+  ['Cari & lihat titik', 'Ketik ID manhole (mis. MH-3473) atau ruas pipa (mis. P0329) di kolom cari, lalu Enter. Pakai pilihan zona untuk menampilkan satu zona pekerjaan saja. Klik manhole atau jalur pipa di peta untuk melihat detail (panjang ruas, manhole ujung, titik shaft), foto, dan tombol navigasi.'],
   ['Aktivitas lapangan', 'Panel Aktivitas lapangan merangkum foto per jenis pekerjaan pada rentang tanggal terpilih. Klik satu jenis untuk menampilkan fotonya saja di peta.'],
   ['Progress pekerjaan', 'Panel ini menampilkan persentase pekerjaan pipa dan manhole: total, per zona, dan per jenis pipa. Pilih item pekerjaannya (pemasangan, galian, urugan, dan lainnya); tanda di peta mengikuti item itu. Menu Strip map menampilkan tiap jalur pipa sebagai garis lurus, per zona atau per jenis pipa, beserta progressnya. Untuk mengisi, klik garis pipa atau manhole di peta, lalu tekan Isi progress.'],
   ['Foto lapangan', 'Tombol kamera di kanan bawah langsung membuka kamera; koordinat GPS HP dan watermark ditambahkan otomatis. Untuk foto yang sudah ada, tekan tombol unggah di kiri bawah, lalu pakai koordinat GPS di dalam file atau isi ID manhole/ruas.'],

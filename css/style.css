@@ -546,3 +546,10 @@ details.sec>summary small{margin-left:auto;font-size:12px}
   .stj header>i{width:auto}
 }
 @media (max-width:480px){.sth h2{font-size:19px}.sth p{display:none}.stf .stc{grid-column:1/-1}.stb{grid-template-columns:1fr;gap:14px}.sth .btn{padding:0 11px}}
+/* Titik shaft: segitiga driving, kotak arrival, belah ketupat keduanya */
+.shi{display:inline-block;flex:none;width:14px;height:14px;background:#ff3b30;clip-path:polygon(50% 0,100% 92%,0 92%);vertical-align:-2px}
+.shi.A{background:#ffcc00;clip-path:none;width:12px;height:12px;border:1.5px solid #111827;border-radius:1px}
+.shi.DA{background:#ff8a00;clip-path:polygon(50% 0,100% 50%,50% 100%,0 50%)}
+.shi.est{border-style:dashed}
+.shp{stroke:#111827;stroke-width:1.2}
+.stem{stroke:var(--ink2);stroke-width:1.5;fill:none}
