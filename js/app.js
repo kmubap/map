@@ -346,7 +346,7 @@ function progBuka(id) {
   prItem(L0.some(x => x[0] === prI) ? prI : 'pasang'); $('prm').hidden = false; $('prm').querySelector('.cbd').scrollTop = 0; prGpsMulai();
 }
 /* Nama perangkat pengirim. Peramban tidak memberi nama yang dipasang pemiliknya; yang tersedia: model (Android), iPhone/iPad, atau sistem komputernya. */
-let ALAT = '';
+let ALAT = '', ALAT_WM = ''; // yang di watermark tanpa nama peramban
 (async () => {
   const u = navigator.userAgent, d = navigator.userAgentData; let hv = {}; try { if (d) hv = await d.getHighEntropyValues(['model', 'platformVersion']); } catch (e) {}
   const v = parseInt(hv.platformVersion) || 0, q = x => (u.match(x) || [])[1] || '';
@@ -356,6 +356,7 @@ let ALAT = '';
   else if (/Windows/.test(u)) nm = 'Komputer Windows' + (v ? v >= 13 ? ' 11' : ' 10' : '');
   else nm = /Macintosh/.test(u) ? 'Mac' : /CrOS/.test(u) ? 'Chromebook' : /Linux/.test(u) ? 'Komputer Linux' : 'Perangkat lain';
   const br = /Edg\w*\//.test(u) ? 'Edge' : /SamsungBrowser/.test(u) ? 'Samsung Internet' : /OPR\//.test(u) ? 'Opera' : /Firefox|FxiOS/.test(u) ? 'Firefox' : /Chrome|CriOS/.test(u) ? 'Chrome' : /Safari/.test(u) ? 'Safari' : '';
+  ALAT_WM = [nm, os].filter(Boolean).join(' · ').slice(0, 60);
   ALAT = [nm, os, br].filter(Boolean).join(' · ').slice(0, 80); $('prDv').textContent = $('fDv').textContent = 'Perangkat yang dicatat: ' + ALAT;
 })();
 /* GPS pengisi dicatat bersama progress. Dipantau selama formulir terbuka dan diambil fix terbaik; bila tidak didapat, progress tetap bisa disimpan. */
@@ -967,7 +968,7 @@ function wmGambar(foto, wm) {
   const lok = sel([[wm.jalan || wm.wil, 26, 700, PT], ...(wm.jalan ? [[wm.wil, 22, 500, PT]] : []), ...(sebaris ? [[gab, 21, 500, PT]] : [[koor, 21, 500, PT], [wm.titik, 21, 500, PT]])], LA);
   const wkt = sel([[tgl, 26, 700, PT], [jam + ' WIB', 22, 500, PT]], LB);
   const krj = sel([['Pekerjaan', 18, 600, KN], [wm.jenis || '-', 26, 700, PT], [wm.ket, 22, 500, PT]], LA);
-  const org = sel([['Kontributor', 18, 600, KN], [wm.nama || '-', 26, 700, PT]], LB);
+  const org = sel([['Kontributor', 18, 600, KN], [wm.nama || '-', 26, 700, PT], [wm.alat, 21, 500, PT]], LB);
   const tinggi = L0 => L0.reduce((a, x) => a + Math.round(x.px * 1.2), 0), H1 = Math.max(tinggi(lok), tinggi(wkt), IK) + PAD * 2 - 4, H2 = Math.max(tinggi(krj), tinggi(org), IK) + PAD * 2 - 4, H = H1 + H2, Hp = Math.round(H * k);
   c.width = foto.width; c.height = foto.height + Hp;            // mengubah ukuran mengosongkan kanvas, jadi foto digambar sesudahnya
   g.drawImage(foto, 0, 0);
@@ -995,7 +996,7 @@ function wmGambar(foto, wm) {
 async function fWm(f) {
   if (!f._cam) return null;
   const src = fSrc(), gps = f._gps || (src === 'gps' ? fGps : null);
-  return {t: f._t, gps, jenis: $('fJenis').value, ket: $('fKet').value.trim(), nama: $('fNama').value.trim(), ...wmLokasi(fTitik(), gps, fLL(f) ? await lokasiDi(fLL(f)) : {jalan: '', wil: C.WILAYAH})};
+  return {t: f._t, gps, jenis: $('fJenis').value, ket: $('fKet').value.trim(), nama: $('fNama').value.trim(), alat: ALAT_WM, ...wmLokasi(fTitik(), gps, fLL(f) ? await lokasiDi(fLL(f)) : {jalan: '', wil: C.WILAYAH})};
 }
 /* ----- Pratinjau sebelum diunggah ----- */
 let pvI = 0, pvN = 0;
