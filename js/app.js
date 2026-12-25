@@ -1263,7 +1263,7 @@ PRS = window.PRESENTASI({L, $, esc, fmt, persen, dTxt, C, ITEM, itDef, prLen, pr
   fotoZona: p => { const l = fLink(p); return l && l.z ? l.z : [zDekat(p)]; }, warnaFoto: p => JW[jenisKey(p.j)],
   jenisFoto: F => JENIS.map(([id, n, c]) => ({id, n, c, k: F.filter(p => jenisKey(p.j) === id).length})).filter(x => x.k).sort((a, b) => b.k - a.k),
   dataSampai: () => { let ak = ''; PROG.forEach(q => { if (q.tg > ak) ak = q.tg; }); return !prSiap ? prLama ? 'Data progress belum bisa dimuat.' : 'Memuat data progress…' : ak ? 'Data progress sampai ' + dTxt(ak) + '.' : 'Belum ada progress yang diisi.'; },
-  ubin: m => tile('World_Imagery').addTo(m), muat: () => { if (C.FOTO_URL) { loadProg(); loadFoto(); } }, strip: () => stSet(true), galeri: () => galOpen()});
+  ubin: m => tile('World_Imagery').addTo(m), petak: (z, x, y) => ESRI + 'World_Imagery/MapServer/tile/' + z + '/' + y + '/' + x, LS, toast, tamu: () => TAMU, versi: ((document.querySelector('script[src*="js/app.js"]') || {}).src || '').split('v=')[1] || '1', muat: () => { if (C.FOTO_URL) { loadProg(); loadFoto(); } }, strip: () => stSet(true), galeri: () => galOpen()});
 
 /* ---------- Panduan singkat ---------- */
 const TOUR = [
@@ -1273,7 +1273,7 @@ const TOUR = [
   ['Progress pekerjaan', 'Panel ini menampilkan persentase pekerjaan pipa dan manhole: total, per zona, dan per jenis pipa. Pilih item pekerjaannya (pemasangan, galian, urugan, dan lainnya); tanda di peta mengikuti item itu. Menu Strip map menampilkan tiap jalur pipa sebagai garis lurus, per zona atau per jenis pipa, beserta progressnya. Untuk mengisi, klik garis pipa atau manhole di peta, lalu tekan Isi progress dan isi panjang yang dikerjakan pada periodenya; kumulatifnya dihitung otomatis dan semua pengisian tersimpan di Riwayat.'],
   ['Foto lapangan', 'Tombol kamera di kanan bawah langsung membuka kamera; koordinat GPS HP dan watermark ditambahkan otomatis. Untuk foto yang sudah ada, tekan tombol unggah di kiri bawah, lalu pakai koordinat GPS di dalam file atau isi ID manhole/ruas.'],
   ['Foto per tanggal', 'Bar di atas peta mengatur tanggal dan rentang foto yang tampil. Menu Galeri menampilkan semua foto, bisa dikelompokkan dan disaring; ketuk nama kontributor untuk melihat fotonya.'],
-  ['Presentasi', 'Menu Presentasi menampilkan paparan layar penuh: lingkup pekerjaan, progress total, per item, dan per zona, lalu foto lapangan. Peta bergerak mengikuti paparan. Pakai tombol panah untuk berpindah.']
+  ['Presentasi', 'Menu Presentasi menampilkan paparan layar penuh: lingkup pekerjaan, progress total, per item, dan per zona, lalu foto lapangan. Peta bergerak mengikuti paparan. Pakai tombol panah untuk berpindah; hasilnya bisa diunduh sebagai PPTX atau PDF.']
 ];
 let tI = 0;
 function tourShow() { $('tH').textContent = TOUR[tI][0]; $('tB').innerHTML = '<p>' + esc(TOUR[tI][1]) + '</p>'; $('tN').textContent = (tI + 1) + ' / ' + TOUR.length; $('tPrev').disabled = tI === 0; $('tNext').textContent = tI === TOUR.length - 1 ? 'Selesai' : 'Berikutnya'; }

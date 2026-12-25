@@ -5,7 +5,7 @@ import shutil,os,re,sys
 S=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))+'/';D=os.path.abspath(sys.argv[1] if len(sys.argv)>1 else S+'../artefak')+'/'
 assert not S.startswith(D),'folder hasil tidak boleh memuat folder sumber';shutil.rmtree(D,ignore_errors=True)
 for d in('css','js','img','data'): os.makedirs(D+d)
-shutil.copytree(S+'vendor',D+'vendor',ignore=shutil.ignore_patterns('LICENSE*','images'))
+shutil.copytree(S+'vendor',D+'vendor',ignore=shutil.ignore_patterns('LICENSE*','images','pptxgenjs','jspdf'))
 for f in('css/style.css','js/app.js','js/presentasi.js','js/config.js','js/gerbang.js','js/wilayah.js','img/logo_jo.png','img/logo_wm.png','img/favicon.svg','data/meta.json','data/peta.enc.json','data/peta.tamu.json'): shutil.copy(S+f,D+f)
 WEB='https://kmubap.github.io/map/'
 s=open(S+'index.html').read()
@@ -50,7 +50,7 @@ open(D+'js/app.js','w').write(s)
 open(D+'css/style.css','a').write("""
 /* Versi artefak: gambar satelit, foto Drive, dan unggah diblokir di sini, jadi bagiannya disembunyikan dan diganti tautan ke web */
 .artefak :is(.fab,#cGps,#dbar,#bGaleri,#bPasang,#bm,.sec:has(#aFoto),.sec:has(#topList)){display:none!important}
-.artefak .sec h3:has(+#bm){display:none}
+.artefak .sec h3:has(+#bm),.artefak .pzek{display:none}
 .keweb{position:absolute;z-index:800;left:50%;transform:translateX(-50%);bottom:24px;height:44px;padding:0 18px;white-space:nowrap;text-decoration:none;box-shadow:0 10px 26px -8px rgb(0 0 0 / .6)}
 @media (max-width:820px),(max-height:500px){body:not(.nop) .keweb{display:none}}
 @media (max-width:480px){.keweb{bottom:44px}#msr{bottom:100px}}

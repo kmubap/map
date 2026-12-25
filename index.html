@@ -11,9 +11,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="WEBGIS CWIS-05"><meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link rel="preload" href="vendor/geist/geist.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
-<link rel="stylesheet" href="css/style.css?v=20261225zp">
+<link rel="stylesheet" href="css/style.css?v=20261225zq">
 <script>try{if(localStorage.getItem('c05_tema')==='terang')document.documentElement.dataset.tema='terang'}catch(e){}</script>
-<script src="js/gerbang.js?v=20261225zp"></script>
+<script src="js/gerbang.js?v=20261225zq"></script>
 </head>
 <body>
 <header id="hd">
@@ -270,13 +270,15 @@
 <div class="ov" id="prs" hidden>
   <div class="psw0" role="dialog" aria-modal="true" aria-label="Presentasi progress pekerjaan">
     <div id="pzM"></div>
-    <div id="pzL" hidden></div>
     <article id="pzP" aria-live="polite"></article>
+    <div class="pzat"><div id="pzL" hidden></div><img class="pzlg" src="img/logo_wm.png" alt="KMU–Abipraya JO" width="606" height="265"></div>
     <nav id="pzN" aria-label="Kendali presentasi">
       <div id="pzS"></div>
       <div class="psbr">
         <button class="btn ic" id="pzI" type="button" aria-label="Daftar isi" title="Daftar isi" aria-expanded="false"><svg class="s" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6h11M9 12h11M9 18h11M4.500 6h.01M4.500 12h.01M4.500 18h.01"/></svg></button>
         <span class="pstt"><b id="pzT"></b><small id="pzC"></small></span>
+        <span id="pzW" role="timer" aria-label="Durasi slide"><svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="15"/><circle class="isi" cx="18" cy="18" r="15" pathLength="100"/></svg><span><b id="pzWt"></b><small id="pzWd"></small></span></span>
+        <span class="pzek"><button class="btn" type="button" data-eks="pptx" aria-label="Unduh PPTX" title="Unduh PowerPoint (PPTX)">PPTX</button><button class="btn" type="button" data-eks="pdf" aria-label="Unduh PDF" title="Unduh PDF">PDF</button></span>
         <button class="btn ic" id="pzB" type="button" aria-label="Sebelumnya" title="Sebelumnya"><svg class="s" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg></button>
         <button class="btn ic pri" id="pzJ" type="button" aria-label="Berikutnya" title="Berikutnya"><svg class="s" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
         <button class="btn ic" id="pzO" type="button" aria-label="Putar otomatis" title="Putar otomatis" aria-pressed="false"><svg class="s" viewBox="0 0 24 24" aria-hidden="true"><path class="pl" d="M8 5.500v13l10.500-6.500z"/><path class="jd" d="M8.500 6v12M15.500 6v12"/></svg></button>
@@ -285,6 +287,7 @@
       </div>
       <div id="pzD" hidden></div>
     </nav>
+    <div id="pzE" role="status" hidden><div class="kt"><b id="pzEh"></b><p id="pzEt"></p><span class="psb"><i id="pzEb"></i></span></div></div>
   </div>
 </div>
 
@@ -301,9 +304,9 @@
 <div id="toast" role="status" aria-live="polite"></div>
 
 <script src="vendor/leaflet/leaflet.js"></script>
-<script src="js/config.js?v=20261225zp"></script>
-<script src="js/wilayah.js?v=20261225zp"></script>
-<script src="js/presentasi.js?v=20261225zp"></script>
-<script src="js/app.js?v=20261225zp"></script>
+<script src="js/config.js?v=20261225zq"></script>
+<script src="js/wilayah.js?v=20261225zq"></script>
+<script src="js/presentasi.js?v=20261225zq"></script>
+<script src="js/app.js?v=20261225zq"></script>
 </body>
 </html>

@@ -71,6 +71,8 @@ Untuk memperbarui data/peta: ganti file di repository (Add file → Upload files
 
 - Menu **Presentasi** di bar atas membuka paparan layar penuh: pembuka, lingkup, metode & perkerasan, progress pemasangan, per item, per zona, dokumentasi, foto lapangan (12 terbaru), dan ringkasan. Angkanya selalu mengikuti data terbaru.
 - Kendali: panah kiri/kanan atau pointer presentasi, spasi untuk maju, `F` layar penuh, `Esc` keluar. Tombol putar menjalankannya otomatis.
+- Durasi tiap slide diatur di **Daftar isi** (5–30 detik). Saat diputar otomatis, waktunya mundur; saat manual, indikatornya menjadi patokan dan berubah kuning bila terlewati.
+- **PPTX** dan **PDF** dibuat langsung di browser (`js/ekspor.js`, pustaka di `vendor/`). Teks, bentuk, dan diagram di PPTX bisa diedit; petanya berupa gambar. Tamu mendapat file tanpa foto lapangan.
 
 ## Memperbarui data peta dari KMZ/CAD
 
