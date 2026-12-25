@@ -228,8 +228,14 @@ function legend() {
   h += '<div class="lg"><span class="fmk" style="width:18px;height:18px"><span></span></span>Foto dokumentasi · warna = jenis pekerjaan (lihat Aktivitas lapangan)</div>';
   $('legend').innerHTML = h;
 }
+/* Perkerasan eksisting di atas jalur pipa, menurut panjang ruas; ikut filter zona. */
+const PERK = {'Paving block': '#c2714f', 'Beton': '#a8b3c2', 'Aspal': '#5b6b84', 'Tanah': '#b08a2e'};
+function ringkasPerk(P0) {
+  const j = Object.entries(PERK).map(([n, c]) => ({n, c, m: P0.filter(f => f.properties.perk === n).reduce((a, f) => a + (f.properties.length_m || 0), 0)})).filter(x => x.m).sort((a, b) => b.m - a.m), T = j.reduce((a, x) => a + x.m, 0);
+  $('kPerk').innerHTML = !T ? '' : '<h3>Perkerasan eksisting</h3><div class="pkb" aria-hidden="true">' + j.map(x => '<i style="flex-grow:' + x.m + ';background:' + x.c + '"></i>').join('') + '</div>' + j.map(x => '<div class="pkr"><i style="background:' + x.c + '"></i><span>' + x.n + '</span><small>' + fmt(x.m) + ' m</small><b>' + persen(x.m, T) + '</b></div>').join('');
+}
 function ringkas() {
-  const P0 = zPipa();
+  const P0 = zPipa(); ringkasPerk(P0);
   $('kMh').textContent = fmt(MH.features.filter(f => dihitung(f) && zCocok(f.properties.zona)).length);
   $('kRuas').textContent = fmt(P0.length);
   $('kPipa').innerHTML = fmt(P0.reduce((a, f) => a + (f.properties.length_m || 0), 0) / 1000, 2) + '<small> km</small>';
