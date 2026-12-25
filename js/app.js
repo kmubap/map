@@ -334,7 +334,7 @@ function progPeta() {
 }
 function progTerima(L0) {
   PROG.clear(); (Array.isArray(L0) ? L0 : []).forEach(q => { if (q && q[0] && isFinite(q[1])) PROG.set(String(q[0]).toLowerCase(), {m: +q[1], tg: String(q[2] || ''), n: String(q[3] || '')}); });
-  prSiap = true; progPeta(); progRender();
+  prSiap = true; progPeta(); progRender(); if (prO && !$('prm').hidden && !prKirim) { prPilihan(); prKini(); }
 }
 function loadProg() {
   fetch(C.FOTO_URL + '?mode=progress', {cache: 'no-store'}).then(r => r.json()).then(j => {
@@ -350,21 +350,21 @@ function progNilai(o, it) {
 }
 function progBaris(o) {
   if (o.t === 'sr') return ''; if (o.luar) return '<tr><td>Catatan</td><td>Tidak ada di rekap ruas, jadi tidak dihitung</td></tr>';
-  return '<tr><td>Progress</td><td>' + itUntuk(o).map(x => { const v = progNilai(o, x[0]); return '<div class="pit"' + (v.m && v.q ? ' title="' + esc(dTxt(v.q.tg) + (v.q.n ? ' · ' + v.q.n : '')) + '"' : '') + '><span>' + esc(itNama(o, x)) + '</span><b class="' + (v.m ? 'prok' : 'prno') + '">' + v.t + '</b></div>'; }).join('') + '</td></tr>';
+  return '<tr><td>Progress<br><small class="m">kumulatif</small>' + (itUntuk(o).some(x => progNilai(o, x[0]).q) ? '<br><button type="button" class="lkr" data-rw="' + esc(o.id) + '">Riwayat</button>' : '') + '</td><td>' + itUntuk(o).map(x => { const v = progNilai(o, x[0]); return '<div class="pit"><span>' + esc(itNama(o, x)) + '</span><b class="' + (v.m ? 'prok' : 'prno') + '">' + v.t + '</b></div>'; }).join('') + '</td></tr>';
 }
 /* Formulir progress */
 let prO = null, prF = 'pasang', prS = '0', prKirim = false;
 const angka = t => { t = String(t).trim().replace(/\s|m$/gi, ''); if (t.includes(',')) t = t.replace(/\./g, '').replace(',', '.'); return /^\d+(\.\d+)?$/.test(t) ? +t : NaN; };
-function prStatus(s) { prS = s; document.querySelectorAll('[data-prs]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.prs === s))); $('prML').hidden = s !== 's'; $('prMsg').textContent = ''; }
+function prStatus(s) { prS = s; document.querySelectorAll('[data-prs]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.prs === s))); $('prML').hidden = s !== 's'; $('prMsg').textContent = ''; prHitung(); }
 function progBuka(id) {
   if (TAMU) { toast('Mode lihat saja: masuk dengan kode akses untuk mengisi progress'); return; }
   const o = byId.get(String(id).toLowerCase()); if (!o || o.t === 'sr' || o.luar || !C.FOTO_URL) { toast('Pengisian progress belum aktif'); return; }
-  if (prLama) loadProg();
+  loadProg(); // kumulatif terbaru, termasuk yang baru diisi orang lain
   prO = o; map.closePopup(); const pipa = o.t === 'pipa', t = ymd(new Date()), L0 = itUntuk(o);
   $('prH').textContent = 'Progress ' + (pipa ? (o.dari && o.ke ? o.dari + ' – ' + o.ke : 'ruas ' + o.id) : 'manhole ' + o.id);
   $('prKet').textContent = pipa ? 'Ruas ' + o.id + ' · ' + jenisPipa(o.f.properties) + ' · panjang ' + fmt(prLen(o.f), 1) + ' m' + (o.f.properties.perk ? ' · perkerasan ' + o.f.properties.perk.toLowerCase() : '') : 'Manhole ' + o.id + (o.z && o.z[0] ? ' · Zona ' + o.z.join(' dan ') : '') + (perkMh(o.id).length ? ' · perkerasan ' + perkMh(o.id).join(' dan ').toLowerCase() : '');
-  $('prFi').innerHTML = L0.map(x => { const v = progNilai(o, x[0]); return '<option value="' + x[0] + '">' + esc(itNama(o, x)) + (v.m ? ' — ' + v.t.toLowerCase() : '') + '</option>'; }).join('');
-  $('prSeb').hidden = !pipa; $('prTgl').max = t; $('prTgl').min = '2026-10-19'; $('prTgl').value = t; $('prNama').value = LS('nama');
+  prPilihan();
+  $('prSeb').hidden = !pipa; ['prDari', 'prSampai'].forEach(i => { $(i).max = t; $(i).min = '2026-10-19'; $(i).value = t; }); $('prNama').value = LS('nama');
   prItem(L0.some(x => x[0] === prI) ? prI : 'pasang'); $('prm').hidden = false; $('prm').querySelector('.cbd').scrollTop = 0; prGpsMulai();
 }
 /* Nama perangkat pengirim. Peramban tidak memberi nama yang dipasang pemiliknya; yang tersedia: model (Android), iPhone/iPad, atau sistem komputernya. */
@@ -389,32 +389,79 @@ function prGpsMulai() {
   prGpsStop(); prGps = null; prGagal = !navigator.geolocation; prGpsTeks(); if (prGagal) return;
   prW = navigator.geolocation.watchPosition(p => { const g = {lat: p.coords.latitude, lng: p.coords.longitude, acc: Math.round(p.coords.accuracy)}; if (!prGps || g.acc <= prGps.acc) prGps = g; prGpsTeks(); }, () => { prGagal = true; prGpsTeks(); }, {enableHighAccuracy: true, timeout: 20000, maximumAge: 10000});
 }
-/* Ganti item: isian mengikuti catatan terakhir item itu. */
-function prItem(it) { prF = it; $('prFi').value = it; const v = progNilai(prO, it); $('prM').value = v.m && prO.t === 'pipa' ? String(v.m).replace('.', ',') : ''; prStatus(v.m ? v.penuh ? '1' : 's' : ''); } // belum ada catatan: petugas harus memilih sendiri
+const prPilihan = () => { $('prFi').innerHTML = itUntuk(prO).map(x => { const v = progNilai(prO, x[0]); return '<option value="' + x[0] + '">' + esc(itNama(prO, x)) + (v.m ? ' — ' + v.t.toLowerCase() : '') + '</option>'; }).join(''); $('prFi').value = prF; };
+/* Kumulatif saat ini, lalu kumulatif sesudah isian ini disimpan. */
+function prKini() {
+  const v = progNilai(prO, prF), pipa = prO.t === 'pipa', p = v.pj ? v.m / v.pj * 100 : 0;
+  $('prKini').innerHTML = '<div><span>Kumulatif saat ini</span><b>' + (!prSiap ? 'Memuat…' : pipa ? fmt(v.m, 1) + ' m dari ' + fmt(v.pj, 1) + ' m (' + persen(v.m, v.pj) + ')' : v.m ? 'Selesai' : 'Belum') + '</b></div><span class="bar" aria-hidden="true"><i style="width:' + p + '%"></i></span>'; prHitung();
+}
+function prHitung() {
+  if (!prO) return; const v = progNilai(prO, prF), pipa = prO.t === 'pipa'; let t = '';
+  if (prS === 's') { const x = angka($('prM').value), j = v.m + x; t = !(x > 0) ? 'Sisa yang belum dikerjakan: ' + fmt(v.pj - v.m, 1) + ' m.' : j > v.pj + .05 ? 'Melebihi sisa ' + fmt(v.pj - v.m, 1) + ' m.' : 'Kumulatif menjadi ' + fmt(Math.min(j, v.pj), 1) + ' m dari ' + fmt(v.pj, 1) + ' m (' + persen(Math.min(j, v.pj), v.pj) + ').'; }
+  else if (prS === '1' && pipa && !v.penuh) t = 'Dicatat ' + fmt(v.pj - v.m, 1) + ' m pada periode ini, kumulatif menjadi 100%.';
+  else if (prS === '0' && v.m) t = 'Kumulatif dikembalikan ke 0 dan tercatat sebagai koreksi di riwayat.';
+  $('prJd').textContent = t; $('prJd').hidden = !t;
+}
+$('prM').oninput = () => { $('prMsg').textContent = ''; prHitung(); };
+$('prDari').onchange = () => { if ($('prSampai').value < $('prDari').value) $('prSampai').value = $('prDari').value; };
+$('prSampai').onchange = () => { if ($('prSampai').value && $('prDari').value > $('prSampai').value) $('prDari').value = $('prSampai').value; };
+/* Ganti item: isian dikosongkan; bila item itu sudah sebagian dikerjakan, langsung siap menambah. */
+function prItem(it) { prF = it; $('prFi').value = it; const v = progNilai(prO, it); $('prM').value = ''; prKini(); prStatus(v.m ? v.penuh ? '1' : 's' : ''); } // belum ada catatan: petugas harus memilih sendiri
 $('prFi').onchange = () => prItem($('prFi').value);
 $('prSt').onclick = e => { const b = e.target.closest('[data-prs]'); if (b) { prStatus(b.dataset.prs); if (prS === 's') $('prM').focus(); } };
-function prTutup() { if (prKirim) return; $('prm').hidden = true; prGpsStop(); }
+function prTutup() { if (prKirim || !$('rwy').hidden) return; $('prm').hidden = true; prGpsStop(); }
 async function progSimpan() {
   if (prKirim || TAMU || !prO) return;
-  const e = $('prMsg'), pipa = prO.t === 'pipa', pj = pipa ? prLen(prO.f) : 1, nama = $('prNama').value.trim(), tg = $('prTgl').value; e.textContent = '';
-  let m = prS === '1' ? pj : 0;
+  const e = $('prMsg'), pipa = prO.t === 'pipa', pj = pipa ? prLen(prO.f) : 1, nama = $('prNama').value.trim(), dari = $('prDari').value, tg = $('prSampai').value, v0 = progNilai(prO, prF); e.textContent = '';
+  let m = prS === '1' ? pj : 0, tb = 0;
   if (!prS) { e.textContent = 'Pilih status pekerjaan: ' + (pipa ? 'Belum, Sebagian, atau Selesai.' : 'Belum atau Selesai.'); return; }
-  if (prS === 's') { m = angka($('prM').value); if (!(m > 0)) { e.textContent = 'Isi panjang yang sudah selesai dalam meter, mis. 12,5.'; return; } if (m > pj + .05) { e.textContent = 'Panjang yang diisi melebihi panjang ruas (' + fmt(pj, 1) + ' m).'; return; } m = Math.min(m, pj); }
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(tg) || tg > ymd(new Date())) { e.textContent = 'Isi tanggal pekerjaan, paling lambat hari ini.'; return; }
+  if (prS === 's') { tb = angka($('prM').value); if (!(tb > 0)) { e.textContent = 'Isi panjang yang dikerjakan pada periode ini dalam meter, mis. 12,5.'; return; } m = v0.m + tb; if (m > pj + .05) { e.textContent = 'Melebihi panjang ruas. Sisa yang belum dikerjakan ' + fmt(pj - v0.m, 1) + ' m.'; return; } m = Math.min(Math.round(m * 100) / 100, pj); }
+  else if (Math.abs(m - v0.m) < .05) { e.textContent = m ? 'Item ini sudah tercatat selesai.' : 'Item ini memang belum ada progressnya.'; return; }
+  const hr = ymd(new Date()), tglOk = t => /^\d{4}-\d{2}-\d{2}$/.test(t) && t <= hr;
+  if (!tglOk(dari) || !tglOk(tg)) { e.textContent = 'Isi periode pekerjaan: tanggal dari dan sampai, paling lambat hari ini.'; return; }
+  if (dari > tg) { e.textContent = 'Tanggal "Dari" tidak boleh melewati tanggal "Sampai".'; return; }
   if (!nama) { e.textContent = 'Isi nama kontributor.'; $('prNama').focus(); return; }
-  prKirim = true; $('prOk').disabled = $('prBatal').disabled = $('prX').disabled = true; $('prOk').textContent = 'Menyimpan…';
+  prKirim = true; $('prOk').disabled = $('prBatal').disabled = $('prX').disabled = $('prRw').disabled = true; $('prOk').textContent = 'Menyimpan…';
   try {
     if (!prGps && !prGagal) { $('prOk').textContent = 'Menunggu GPS…'; for (let i = 0; i < 24 && !prGps && !prGagal; i++) await new Promise(r => setTimeout(r, 250)); $('prOk').textContent = 'Menyimpan…'; }
     const g = prGps, nmI = itNama(prO, itDef(prF));
     const j = await fPost({kode_akses: KODE, aksi: 'progress', jenis: pipa ? 'Pipa' : 'Manhole', kode: prO.id + (prF === 'pasang' ? '' : '/' + prF), zona: (prO.z || []).join(' & '), lat: g ? g.lat : '', lng: g ? g.lng : '', akurasi: g ? g.acc : '', perangkat: ALAT,
-      // server versi lama belum punya kolom GPS, jadi koordinatnya dititipkan di kolom uraian
-      uraian: nmI + (prVersi < 2 && g ? ' · GPS ' + g.lat.toFixed(5) + ',' + g.lng.toFixed(5) + ' ±' + g.acc + ' m' : pipa ? ' · ' + jenisPipa(prO.f.properties) : ''), panjang: pipa ? pj : 1, terpasang: m, tanggal: tg, nama});
+      // server versi lama belum punya kolom periode/GPS, jadi dititipkan di kolom uraian; server baru membacanya kembali di riwayat
+      dari, sampai: tg, ...(tb ? {tambah: tb} : {}),
+      uraian: nmI + (prVersi === 2 ? ' · ' + dari + ' s.d. ' + tg : prVersi < 2 && g ? ' · GPS ' + g.lat.toFixed(5) + ',' + g.lng.toFixed(5) + ' ±' + g.acc + ' m' : pipa ? ' · ' + jenisPipa(prO.f.properties) : ''), panjang: pipa ? pj : 1, terpasang: m, tanggal: tg, nama});
     if (!j.ok) { if (j.pesan === SALAH) throw new Error('Server menolak kode akses. Muat ulang halaman, lalu masuk lagi dengan kode terbaru.'); throw new Error(!j.progress && /koordinat/i.test(j.pesan || '') ? 'Server belum mendukung progress. Pasang Code.gs yang baru dulu.' : j.pesan || 'Server menolak data.'); }
-    LS('nama', nama); PROG.set(prKode(prO.id, prF), {m, tg, n: nama}); prSiap = true; progPeta(); progRender();
+    if (isFinite(j.terpasang) && j.terpasang !== null) m = +j.terpasang; LS('nama', nama); PROG.set(prKode(prO.id, prF), {m, tg, n: nama}); prSiap = true; progPeta(); progRender();
     prKirim = false; prTutup(); toast(itNama(prO, itDef(prF)) + ' ' + prO.id + ' tersimpan');
   } catch (x) { e.textContent = x instanceof TypeError ? 'Koneksi terputus atau server tidak terjangkau. Progress belum disimpan.' : x.message; }
-  finally { prKirim = false; $('prOk').disabled = $('prBatal').disabled = $('prX').disabled = false; $('prOk').textContent = 'Simpan'; }
+  finally { prKirim = false; $('prOk').disabled = $('prBatal').disabled = $('prX').disabled = $('prRw').disabled = false; $('prOk').textContent = 'Simpan'; }
 }
+/* ----- Riwayat pengisian progress ----- */
+const periodeTxt = (a, b) => { if (!a || a === b) return dTxt(b || a); const p = a.split('-'), q = b.split('-'); return (p[0] === q[0] ? p[1] === q[1] ? +p[2] : dTxt(a).slice(0, -5) : dTxt(a)) + ' – ' + dTxt(b); };
+const RW = {o: null, L: [], n: 0};
+/* Baris server: [kode, kumulatif, dari, sampai, nama, waktu isi], urut dari yang pertama. */
+const ambilRiwayat = id => fetch(C.FOTO_URL + '?mode=riwayat&kode=' + encodeURIComponent(id), {cache: 'no-store'}).then(r => r.json()).then(j => Array.isArray(j && j.riwayat) ? {L: j.riwayat} : {lama: true, L: itUntuk(byId.get(id.toLowerCase())).flatMap(x => { const q = PROG.get(prKode(id, x[0])); return q ? [[prKode(id, x[0]), q.m, q.tg, q.tg, q.n, '']] : []; })});
+function rwBuka(id, it) {
+  const o = byId.get(String(id).toLowerCase()); if (!o) return; const n = ++RW.n; RW.o = o; RW.L = [];
+  $('rwH').textContent = 'Riwayat ' + (o.t === 'pipa' && o.dari && o.ke ? o.dari + ' – ' + o.ke : o.id); $('rwFL').hidden = true; $('rwB').innerHTML = '<p class="sm">Memuat riwayat…</p>'; $('rwy').hidden = false;
+  ambilRiwayat(o.id).then(j => {
+    if (n !== RW.n) return; const akhir = {}; RW.lama = !!j.lama;
+    RW.L = j.L.map(r => { const k = String(r[0]).toLowerCase(), x = ITEM.find(q => prKode(o.id, q[0]) === k); if (!x) return null; const m = +r[1] || 0, tb = m - (akhir[k] || 0); akhir[k] = m; return {x, m, tb, a: r[2], b: r[3], n: r[4], w: r[5]}; }).filter(Boolean);
+    const ada = itUntuk(o).filter(x => RW.L.some(r => r.x === x)); $('rwFL').hidden = ada.length < 2;
+    $('rwF').innerHTML = '<option value="">Semua item</option>' + ada.map(x => '<option value="' + x[0] + '">' + esc(itNama(o, x)) + '</option>').join(''); $('rwF').value = it && ada.some(x => x[0] === it) ? it : ''; rwTampil();
+  }).catch(() => { if (n === RW.n) { $('rwB').innerHTML = '<p class="sm">Riwayat belum bisa dimuat. Periksa koneksi internet.</p><button type="button" class="btn sm" id="rwU">Coba lagi</button>'; $('rwU').onclick = () => rwBuka(id, it); } });
+}
+function rwTampil() {
+  const o = RW.o, it = $('rwF').value, pipa = o.t === 'pipa', L0 = RW.L.filter(r => !it || r.x[0] === it).reverse();
+  $('rwB').innerHTML = (L0.length ? '<ol class="tl">' + L0.map(r => { const pj = pipa ? prLen(o.f) : 1, kor = r.tb < -.005;
+    return '<li class="' + (kor ? 'kor' : '') + '"><div class="tlh"><b>' + esc(periodeTxt(r.a, r.b)) + '</b><strong>' + (kor ? 'Koreksi' + (pipa ? ' −' + fmt(-r.tb, 1) + ' m' : '') : pipa ? '+' + fmt(r.tb, 1) + ' m' : 'Selesai') + '</strong></div>'
+      + (it ? '' : '<div class="tli">' + esc(itNama(o, r.x)) + '</div>') + (pipa ? '<div class="tlk"><span class="bar" aria-hidden="true"><i style="width:' + Math.min(100, r.m / pj * 100) + '%"></i></span><span>Kumulatif ' + fmt(r.m, 1) + ' m (' + persen(r.m, pj) + ')</span></div>' : '')
+      + '<small>' + esc(r.n || 'Tanpa nama') + (r.w ? ' · diisi ' + esc(dTxt(ymd(r.w)) + ', ' + jam(r.w)) : '') + '</small></li>'; }).join('') + '</ol>' : '<p class="sm">Belum ada progress yang diisi.</p>')
+    + (RW.lama && L0.length ? '<p class="sm">Baru catatan terakhir yang tampil. Riwayat lengkap muncul setelah server foto (Code.gs) diperbarui.</p>' : '');
+}
+$('rwF').onchange = rwTampil; $('rwX').onclick = () => { $('rwy').hidden = true; }; $('rwy').onclick = e => { if (e.target === $('rwy')) $('rwy').hidden = true; };
+$('prRw').onclick = () => rwBuka(prO.id, prF);
+// lebih dulu dari penangan Escape lain, supaya yang tertutup hanya riwayatnya
+addEventListener('keydown', e => { if (e.key === 'Escape' && !$('rwy').hidden) { kibor = true; e.stopPropagation(); $('rwy').hidden = true; } }, true);
 $('prOk').onclick = progSimpan; $('prBatal').onclick = $('prX').onclick = prTutup;
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('prm').hidden) prTutup(); });
 
@@ -451,6 +498,7 @@ map.on('popupopen', e => { const el = e.popup.getElement(); if (el) { popPasang(
 map.on('popupclose', () => { const d = popAsal; popAsal = null; if (d && kibor) setTimeout(() => { if (!ovBuka() && !document.body.classList.contains('pop')) fokusKe(d); }); });
 function popPasang(el, tutup) {
   el.querySelectorAll('[data-up]').forEach(b => b.onclick = () => { tutup(); fMulai('file', b.dataset.up); });
+  el.querySelectorAll('[data-rw]').forEach(b => b.onclick = () => rwBuka(b.dataset.rw));
   el.querySelectorAll('[data-prog]').forEach(b => b.onclick = () => { tutup(); progBuka(b.dataset.prog); });
   el.querySelectorAll('[data-fid]').forEach(im => im.onclick = () => {
     const list = im.dataset.lb === '__g' ? (window.__glist || []) : (window.__plist || []);
@@ -1209,7 +1257,7 @@ const TOUR = [
   ['Selamat datang di WEBGIS CWIS-05', 'Peta ini menampilkan jalur pipa dan manhole proyek beserta foto dokumentasi semua jenis pekerjaan lapangan — galian pipa, jacking, manhole, sambungan rumah, test pit, pengembalian kondisi, K3 — yang terikat ke titik GPS.'],
   ['Cari & lihat titik', 'Ketik ID manhole (mis. MH-3473) atau ruas pipa (mis. P0329) di kolom cari, lalu Enter. Pakai pilihan zona untuk menampilkan satu zona pekerjaan saja. Klik manhole atau jalur pipa di peta untuk melihat detail (panjang ruas, manhole ujung, titik shaft), foto, dan tombol navigasi.'],
   ['Aktivitas lapangan', 'Panel Aktivitas lapangan merangkum foto per jenis pekerjaan pada rentang tanggal terpilih. Klik satu jenis untuk menampilkan fotonya saja di peta.'],
-  ['Progress pekerjaan', 'Panel ini menampilkan persentase pekerjaan pipa dan manhole: total, per zona, dan per jenis pipa. Pilih item pekerjaannya (pemasangan, galian, urugan, dan lainnya); tanda di peta mengikuti item itu. Menu Strip map menampilkan tiap jalur pipa sebagai garis lurus, per zona atau per jenis pipa, beserta progressnya. Untuk mengisi, klik garis pipa atau manhole di peta, lalu tekan Isi progress.'],
+  ['Progress pekerjaan', 'Panel ini menampilkan persentase pekerjaan pipa dan manhole: total, per zona, dan per jenis pipa. Pilih item pekerjaannya (pemasangan, galian, urugan, dan lainnya); tanda di peta mengikuti item itu. Menu Strip map menampilkan tiap jalur pipa sebagai garis lurus, per zona atau per jenis pipa, beserta progressnya. Untuk mengisi, klik garis pipa atau manhole di peta, lalu tekan Isi progress dan isi panjang yang dikerjakan pada periodenya; kumulatifnya dihitung otomatis dan semua pengisian tersimpan di Riwayat.'],
   ['Foto lapangan', 'Tombol kamera di kanan bawah langsung membuka kamera; koordinat GPS HP dan watermark ditambahkan otomatis. Untuk foto yang sudah ada, tekan tombol unggah di kiri bawah, lalu pakai koordinat GPS di dalam file atau isi ID manhole/ruas.'],
   ['Foto per tanggal', 'Bar di atas peta mengatur tanggal dan rentang foto yang tampil. Menu Galeri menampilkan semua foto, bisa dikelompokkan dan disaring; ketuk nama kontributor untuk melihat fotonya.']
 ];

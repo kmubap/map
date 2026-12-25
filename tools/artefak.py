@@ -28,10 +28,11 @@ r("if ('serviceWorker' in navigator && location.protocol === 'https:')","if (fal
 r("const pipaColor = c => (c === '#ffffff' && BM[bmNow] && BM[bmNow].terang)","const pipaColor = c => (c === '#ffffff' && document.documentElement.dataset.tema === 'terang')")
 r("LS('tema', terang ? 'terang' : 'gelap'); };","LS('tema', terang ? 'terang' : 'gelap'); restylePipa(); progPeta(); progRender(); legend(); };")
 r("  if (C.FOTO_URL) { loadFoto(); loadProg(); } else { $('bFoto').title = 'Fitur foto belum aktif (FOTO_URL kosong di js/config.js)'; }","  getProg();")
-r("function loadProg() {","/* Artefak tidak bisa membaca server, jadi memakai salinan data saat artefak terakhir diperbarui (data/progress.json). */\nfunction getProg() { fetch('data/progress.json', {cache: 'no-cache'}).then(r => r.ok ? r.json() : null).then(j => progTerima(j)).catch(() => progTerima([])); }\nfunction loadProg() {")
-# salinan sheet Progress: [[id, meter, tanggal, nama], ...]
+r("function loadProg() {","/* Artefak tidak bisa membaca server, jadi memakai salinan data saat artefak terakhir diperbarui (data/progress.json). */\nfunction getProg() { fetch('data/progress.json', {cache: 'no-cache'}).then(r => r.ok ? r.json() : null).then(j => { RWS = (j && j.riwayat) || []; progTerima(j && j.progress); }).catch(() => progTerima([])); }\nlet RWS = [];\nfunction loadProg() {")
+# salinan sheet Progress: {progress: [[kode, kumulatif, tanggal, nama], ...], riwayat: [[kode, kumulatif, dari, sampai, nama, waktu isi], ...]}
 PJ=S+'../cwis05-webgis/progress.json'
-open(D+'data/progress.json','w').write(open(PJ).read() if os.path.exists(PJ) else '[]')
+open(D+'data/progress.json','w').write(open(PJ).read() if os.path.exists(PJ) else '{}')
+i=s.index('const ambilRiwayat = ');j=s.index('\n',i);s=s[:i]+"const ambilRiwayat = id => Promise.resolve({L: RWS.filter(r => { const k = String(r[0]).toLowerCase(), d = id.toLowerCase(); return k === d || k.startsWith(d + '/'); })});"+s[j:]
 s,n=re.subn(r"\nmap\.attributionControl\.addAttribution[^\n]*","",s);assert n==1
 r("(TAMU || !C.FOTO_URL || o.t === 'sr' || o.luar ? '' : '<button class=\"btn sm pri\" data-prog=\"' + esc(o.id) + '\">Isi progress</button>')","(o.t === 'sr' || o.luar ? '' : '<a class=\"btn sm pri\" target=\"_blank\" rel=\"noopener\" href=\""+WEB+"#isi=' + encodeURIComponent(o.id) + '\">Isi progress di WEBGIS</a>')")
 r("  if (location.hash === '#unggah') openUp();\n","")

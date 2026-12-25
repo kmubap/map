@@ -468,7 +468,7 @@ details.sec>summary small{margin-left:auto;font-size:12px}
 #prFiL{margin-bottom:12px}
 .pit{display:flex;justify-content:space-between;gap:12px;padding:1px 0}
 .pit span{color:var(--ink);font-weight:400}
-.pit b{white-space:nowrap}
+.pit b{flex:none;white-space:nowrap}
 .prno{color:var(--ink3);font-weight:400}
 
 /* Halaman strip map */
@@ -624,3 +624,33 @@ details.sec>summary small{margin-left:auto;font-size:12px}
 .btn.bul{height:60px}
 @media (max-height:500px){.btn.bul{height:54px}}
 @media (max-width:480px){#msr{gap:4px;padding:5px 6px 5px 12px}#msr .btn{padding:0 9px}}
+
+/* Isi progress: kumulatif dan periode */
+.kin{margin-bottom:12px;padding:10px 14px;border-radius:12px;background:var(--inner);font-size:12.5px}
+.kin div{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.kin b{color:var(--head);font-weight:600;font-variant-numeric:tabular-nums}
+.kin .bar{display:block;height:6px;margin:8px 0 2px;background:var(--hair)}
+.per{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 10px;margin:0 0 2px;padding:0;border:0}
+.per legend{padding:0;margin-bottom:6px;font-size:12.5px;font-weight:600;color:var(--head)}
+#prJd{margin:-4px 0 12px}
+#prRw{margin-right:auto}
+.lkr{margin-top:4px;padding:3px 0;border:0;background:none;color:var(--pri-ink);font:inherit;font-weight:600;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+/* Riwayat progress */
+.tl{list-style:none;margin:0;padding:0}
+.tl li{position:relative;padding:0 0 18px 22px}
+.tl li::before{content:"";position:absolute;left:4px;top:16px;bottom:-4px;width:2px;background:var(--border2)}
+.tl li:last-child::before{display:none}
+.tl li::after{content:"";position:absolute;left:0;top:4px;width:10px;height:10px;border-radius:50%;background:var(--pri)}
+.tl li.kor::after{background:var(--ai)}
+.tlh{display:flex;justify-content:space-between;gap:10px}
+.tlh b{font-size:14px;font-weight:600;color:var(--head)}
+.tlh strong{font-size:14px;font-weight:600;color:var(--ok);white-space:nowrap;font-variant-numeric:tabular-nums}
+.kor .tlh strong{color:var(--ai)}
+[data-tema=terang] .tlh strong{color:#15803d}[data-tema=terang] .kor .tlh strong{color:#b45309}
+.tli{font-size:12.5px;color:var(--ink)}
+.tlk{display:flex;align-items:center;gap:10px;margin:4px 0;font-size:12.5px;color:var(--ink);font-variant-numeric:tabular-nums}
+.tlk .bar{flex:1;display:block;height:5px;margin:0}
+.tl small{font-size:12px;color:var(--ink2)}
+@media (pointer:coarse){.lkr{min-height:36px}}
+@media (max-width:480px){.per .f input{padding:8px 9px}}
+@media (max-width:340px){.per{grid-template-columns:1fr}}

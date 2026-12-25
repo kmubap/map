@@ -37,9 +37,9 @@ Isi folder:
 
 ### Progress pekerjaan
 
-- Klik garis pipa atau manhole di peta → **Isi progress** → pilih item pekerjaan, status, tanggal, dan nama kontributor (wajib) → **Simpan**. Titik GPS pengisi (bila tersedia) dan nama perangkatnya ikut dicatat.
+- Klik garis pipa atau manhole di peta → **Isi progress** → pilih item pekerjaan, periode (dari–sampai), status, dan nama kontributor (wajib) → **Simpan**. Untuk status Sebagian, isi panjang yang dikerjakan **pada periode itu**; kumulatifnya dihitung otomatis. Popup di peta menampilkan kumulatifnya, tombol **Riwayat** menampilkan semua pengisian. Titik GPS pengisi (bila tersedia) dan nama perangkatnya ikut dicatat.
 - Kode akses cukup diketik di halaman awal; web mengirimkannya otomatis saat mengunggah foto dan menyimpan progress. `KODE_AKSES` di Code.gs harus sama dengan kode halaman awal.
-- Setiap pengisian menambah satu baris di sheet **Progress** pada spreadsheet log foto. Yang berlaku adalah baris paling bawah untuk tiap kode (`P0300` = pemasangan, `P0300/galian` = galian, dst.), jadi koreksi cukup dengan mengisi ulang.
+- Setiap pengisian menambah satu baris di sheet **Progress** pada spreadsheet log foto. Yang berlaku adalah baris paling bawah untuk tiap kode (`P0300` = pemasangan, `P0300/galian` = galian, dst.), kolom `terpasang` = kumulatif, `tambah` = yang dikerjakan pada periode itu. Untuk mengoreksi: pilih **Belum** (kumulatif kembali ke 0, tercatat sebagai koreksi), lalu isi ulang angka yang benar.
 - Persentase dihitung dari panjang ruas di rekap jalur pipa per zona, bukan dari volume BOQ.
 - Artefak MAP memakai salinan data saat artefak terakhir diperbarui.
 

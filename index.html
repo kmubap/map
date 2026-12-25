@@ -11,9 +11,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="WEBGIS CWIS-05"><meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link rel="preload" href="vendor/geist/geist.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="vendor/leaflet/leaflet.css">
-<link rel="stylesheet" href="css/style.css?v=20261225zn">
+<link rel="stylesheet" href="css/style.css?v=20261225zo">
 <script>try{if(localStorage.getItem('c05_tema')==='terang')document.documentElement.dataset.tema='terang'}catch(e){}</script>
-<script src="js/gerbang.js?v=20261225zn"></script>
+<script src="js/gerbang.js?v=20261225zo"></script>
 </head>
 <body>
 <header id="hd">
@@ -176,14 +176,24 @@
     <div class="cbd">
       <p class="sm" id="prKet"></p>
       <label class="f" id="prFiL">Item pekerjaan<select id="prFi"></select></label>
+      <div class="kin" id="prKini"></div>
+      <fieldset class="per"><legend>Periode pekerjaan</legend><label class="f">Dari<input id="prDari" type="date"></label><label class="f">Sampai<input id="prSampai" type="date"></label></fieldset>
       <div class="sg" id="prSt" role="group" aria-label="Status pekerjaan"><button type="button" data-prs="0">Belum</button><button type="button" data-prs="s" id="prSeb">Sebagian</button><button type="button" data-prs="1">Selesai</button></div>
-      <label class="f" id="prML">Total panjang yang sudah selesai (m)<input id="prM" type="text" inputmode="decimal" maxlength="7" autocomplete="off"></label>
-      <label class="f">Tanggal pekerjaan<input id="prTgl" type="date"></label>
+      <label class="f" id="prML">Panjang yang dikerjakan pada periode ini (m)<input id="prM" aria-describedby="prJd" type="text" inputmode="decimal" maxlength="7" autocomplete="off"></label>
+      <p class="sm" id="prJd" role="status"></p>
       <label class="f">Nama kontributor (wajib)<input id="prNama" maxlength="60" autocomplete="name" required></label>
       <div class="loc" id="prLoc"><b>Lokasi Anda saat mengisi</b><p class="sm" id="prLs" role="status"></p><p class="sm" id="prDv"></p></div>
     </div>
     <p class="msg" id="prMsg" role="alert"></p>
-    <div class="cft"><button class="btn" id="prBatal" type="button">Batal</button><button class="btn pri" id="prOk" type="button">Simpan</button></div>
+    <div class="cft"><button class="btn" id="prRw" type="button"><svg class="s" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.500 12a8.500 8.500 0 1 0 2.600-6.100L3.500 8.500M3.500 4v4.500H8M12 7.500V12l3 2"/></svg>Riwayat</button><button class="btn" id="prBatal" type="button">Batal</button><button class="btn pri" id="prOk" type="button">Simpan</button></div>
+  </div>
+</div>
+
+<!-- Riwayat progress ruas pipa / manhole -->
+<div class="ov" id="rwy" hidden>
+  <div class="cd prm" role="dialog" aria-modal="true" aria-labelledby="rwH">
+    <div class="chd"><h3 id="rwH"></h3><button class="btn ic tutup" id="rwX" type="button" aria-label="Tutup" title="Tutup"><svg class="s" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="cbd"><label class="f" id="rwFL">Item pekerjaan<select id="rwF"></select></label><div id="rwB" aria-live="polite"></div></div>
   </div>
 </div>
 
@@ -268,8 +278,8 @@
 <div id="toast" role="status" aria-live="polite"></div>
 
 <script src="vendor/leaflet/leaflet.js"></script>
-<script src="js/config.js?v=20261225zn"></script>
-<script src="js/wilayah.js?v=20261225zn"></script>
-<script src="js/app.js?v=20261225zn"></script>
+<script src="js/config.js?v=20261225zo"></script>
+<script src="js/wilayah.js?v=20261225zo"></script>
+<script src="js/app.js?v=20261225zo"></script>
 </body>
 </html>
