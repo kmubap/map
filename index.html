@@ -11,9 +11,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="WEBGIS CWIS-05"><meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
-<link rel="stylesheet" href="css/style.css?v=20261225w">
+<link rel="stylesheet" href="css/style.css?v=20261225x">
 <script>try{if(localStorage.getItem('c05_tema')==='terang')document.documentElement.dataset.tema='terang'}catch(e){}</script>
-<script src="js/gerbang.js?v=20261225w"></script>
+<script src="js/gerbang.js?v=20261225x"></script>
 </head>
 <body>
 <header id="hd">
@@ -36,8 +36,13 @@
       <p class="sm">Tekan Enter untuk menuju titik.</p>
     </div>
 
+    <div class="sec" id="zSec" hidden>
+      <h2><span class="hic"><svg class="s" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5h16l-6 7.500V19l-4-2v-4.500z"/></svg></span>Zona pekerjaan</h2>
+      <div class="zg" id="zBtn" role="group" aria-label="Filter zona pekerjaan"></div>
+    </div>
+
     <div class="sec">
-      <h2><span class="hic"><svg class="s" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/></svg></span>Ringkasan jaringan</h2>
+      <h2><span class="hic"><svg class="s" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/></svg></span>Ringkasan jaringan <small class="m" id="zRing"></small></h2>
       <div class="kpi"><div><b id="kPipa">–</b><span>Panjang pipa</span></div><div><b id="kRuas">–</b><span>Ruas pipa</span></div><div><b id="kMh">–</b><span>Manhole</span></div></div>
     </div>
 
@@ -68,7 +73,6 @@
       <div id="legend"></div>
     </div>
 
-    <p class="foot sm">Data jaringan dari gambar kerja (KMZ) — posisi bersifat indikatif. Foto dokumentasi tersimpan di Google Drive proyek. Alamat di watermark: © kontributor OpenStreetMap.</p>
   </aside>
   <button id="bLipat" type="button" aria-controls="side"><svg class="s" viewBox="0 0 24 24" aria-hidden="true"><path d="M14.500 6l-6 6 6 6"/></svg></button>
 
@@ -81,6 +85,7 @@
       <select id="dRentang" aria-label="Rentang foto"><option value="1">1 hari</option><option value="7" selected>7 hari</option><option value="30">30 hari</option><option value="9999">Semua</option></select>
       <span class="sm" id="dInfo"></span>
     </div>
+    <select id="zSel" class="zsel" aria-label="Filter zona pekerjaan" hidden></select>
     <div class="fab ki">
       <button class="btn bul" id="bUnggah" type="button" aria-label="Unggah foto" title="Unggah foto"><svg class="s" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15.500V4M7.500 8.500L12 4l4.500 4.500M4 14.500V20h16v-5.500"/></svg></button>
       <button class="btn" id="bKode" type="button" title="Mode lihat saja. Klik untuk masuk dengan kode akses." hidden><svg class="s" viewBox="0 0 24 24" aria-hidden="true"><path d="M2.500 12S6 5.500 12 5.500 21.500 12 21.500 12 18 18.500 12 18.500 2.500 12 2.500 12zM12 14.800a2.800 2.800 0 1 0 0-5.600 2.800 2.800 0 0 0 0 5.600z"/></svg>Lihat saja</button>
@@ -198,8 +203,8 @@
 <div id="toast" role="status" aria-live="polite"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
-<script src="js/config.js?v=20261225w"></script>
-<script src="js/wilayah.js?v=20261225w"></script>
-<script src="js/app.js?v=20261225w"></script>
+<script src="js/config.js?v=20261225x"></script>
+<script src="js/wilayah.js?v=20261225x"></script>
+<script src="js/app.js?v=20261225x"></script>
 </body>
 </html>
