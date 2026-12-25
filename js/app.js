@@ -117,7 +117,7 @@ fetch('data/meta.json', {cache: 'no-cache'}).then(r => r.ok ? r.json() : null).t
 let pipaSel = null;
 /* ---------- Filter zona pekerjaan ----------
    Zona tiap ruas berasal dari rekap ruas manhole per zona; manhole di perbatasan ikut kedua zonanya. 0 = semua zona. */
-let zona = 0; const ZL = [], zCocok = z => !zona || (z || []).includes(zona), zPipa = () => PIPA.features.filter(f => zCocok([f.properties.zona]));
+let zona = 0; const ZL = [], zCocok = z => !zona || (z || []).includes(zona), dihitung = f => !f.properties.luar /* gambar yang tidak ada di rekap ruas: tampil di peta, tidak dihitung */, zPipa = () => PIPA.features.filter(f => dihitung(f) && zCocok([f.properties.zona]));
 const zTambah = (k, l, z) => { ZL.push({k, l, z}); G[k].addLayer(l); };
 function zonaSet(z, geser) {
   zona = +z || 0; map.closePopup();
@@ -153,7 +153,7 @@ function buildPipa() {
   const ujung = c => { const q = L.latLng(c[1], c[0]); let best = 4, r = null; mhs.forEach(m => { const d = q.distanceTo(m.ll); if (d < best) { best = d; r = m.id; } }); return r; };
   L.geoJSON(PIPA, {pane: 'pPipa', style: pipaStyle, onEachFeature: (f, l) => {
     const p = f.properties, cs = f.geometry.coordinates, mid = cs[Math.floor((cs.length - 1) / 2)], mid2 = cs[Math.ceil((cs.length - 1) / 2)];
-    const o = {t: 'pipa', z: [p.zona], id: p.pipe_id, ll: [(mid[1] + mid2[1]) / 2, (mid[0] + mid2[0]) / 2], layer: l, f, dari: ujung(cs[0]), ke: ujung(cs[cs.length - 1])};
+    const o = {t: 'pipa', z: [p.zona], id: p.pipe_id, ll: [(mid[1] + mid2[1]) / 2, (mid[0] + mid2[0]) / 2], layer: l, f, dari: p.dari || ujung(cs[0]), ke: p.ke || ujung(cs[cs.length - 1]), luar: p.luar};
     byId.set(p.pipe_id.toLowerCase(), o);
     l.bindTooltip((o.dari && o.ke ? o.dari + ' – ' + o.ke + ' · ' : '') + jenisPipa(p) + ' · ' + fmt(p.length_m, 1) + ' m', {sticky: true});
     l.bindPopup(() => popTitik(o), {maxWidth: 340});
@@ -171,7 +171,7 @@ function buildMh() {
   G.mh.clearLayers();
   MH.features.forEach(f => {
     const id = f.properties.manhole_id, ll = [f.geometry.coordinates[1], f.geometry.coordinates[0]];
-    const o = {t: 'mh', id, ll, z: f.properties.zona}; byId.set(id.toLowerCase(), o);
+    const o = {t: 'mh', id, ll, z: f.properties.zona, luar: f.properties.luar}; byId.set(id.toLowerCase(), o);
     o.layer = L.circleMarker(ll, {pane: 'pTitik', radius: nearZoomR(), color: '#fff', weight: 1.5, fillColor: '#0f1a33', fillOpacity: 1}).bindTooltip(id, {direction: 'top'}).bindPopup(() => popTitik(o), {maxWidth: 340});
     zTambah('mh', o.layer, o.z);
   });
@@ -209,7 +209,7 @@ function legend() {
 }
 function ringkas() {
   const P0 = zPipa();
-  $('kMh').textContent = fmt(MH.features.filter(f => zCocok(f.properties.zona)).length);
+  $('kMh').textContent = fmt(MH.features.filter(f => dihitung(f) && zCocok(f.properties.zona)).length);
   $('kRuas').textContent = fmt(P0.length);
   $('kPipa').innerHTML = fmt(P0.reduce((a, f) => a + (f.properties.length_m || 0), 0) / 1000, 2) + '<small> km</small>';
 }
@@ -230,13 +230,13 @@ const persen = (a, b) => { const p = b ? a / b * 100 : 0; return p > 0 && p < .1
 const prBar = (nama, a, b, sat, kls, warna) => '<div class="pr ' + (kls || '') + '"><span>' + nama + '</span><b>' + (prSiap ? persen(a, b) : '–') + '</b><span class="bar" role="progressbar" aria-label="' + nama.replace(/<[^>]*>/g, '') + '" aria-valuemin="0" aria-valuemax="100" aria-valuenow="' + Math.round(b ? a / b * 100 : 0) + '"><i style="width:' + (b ? a / b * 100 : 0) + '%' + (warna ? ';background:' + warna : '') + '"></i></span><small>' + (prSiap ? fmt(a) : '–') + ' dari ' + fmt(b) + ' ' + sat + '</small></div>';
 function progRender() {
   if (!PIPA) return;
-  const J = (L0, f) => L0.reduce((a, x) => a + f(x), 0), P0 = zPipa(), M0 = MH.features.filter(f => zCocok(f.properties.zona));
+  const J = (L0, f) => L0.reduce((a, x) => a + f(x), 0), P0 = zPipa(), M0 = MH.features.filter(f => dihitung(f) && zCocok(f.properties.zona));
   $('prRing').textContent = zona ? '· Zona ' + zona : '';
   $('prTot').innerHTML = prBar('Pipa', J(P0, prPipa), J(P0, prLen), 'm', 'bs') + prBar('Manhole', J(M0, prMh), M0.length, 'manhole', 'bs mh');
   document.querySelectorAll('[data-prg]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.prg === prG)));
   if (prG === 'zona') {
     $('prList').innerHTML = [...new Set(PIPA.features.map(f => f.properties.zona).filter(Boolean))].sort().map(z => {
-      const p = PIPA.features.filter(f => f.properties.zona === z), m = MH.features.filter(f => (f.properties.zona || []).includes(z));
+      const p = PIPA.features.filter(f => dihitung(f) && f.properties.zona === z), m = MH.features.filter(f => dihitung(f) && (f.properties.zona || []).includes(z));
       return '<button type="button" class="prz" data-z="' + z + '" aria-pressed="' + (z === zona) + '" title="Tampilkan Zona ' + z + ' di peta"><strong>Zona ' + z + '</strong>' + prBar('Pipa', J(p, prPipa), J(p, prLen), 'm') + prBar('Manhole', J(m, prMh), m.length, 'manhole', 'mh') + '</button>';
     }).join('');
   } else {
@@ -266,7 +266,7 @@ function loadProg() {
 $('prG').onclick = e => { const b = e.target.closest('[data-prg]'); if (b) { prG = b.dataset.prg; progRender(); } };
 $('prList').onclick = e => { const b = e.target.closest('[data-z]'); if (b) { if (mob()) panelSet(false); zonaSet(+b.dataset.z === zona ? 0 : b.dataset.z); } };
 function progBaris(o) {
-  if (o.t === 'sr') return ''; const q = PROG.get(o.id.toLowerCase()), pj = o.t === 'pipa' ? prLen(o.f) : 1, m = o.t === 'pipa' ? prPipa(o.f) : q && q.m > 0 ? 1 : 0;
+  if (o.t === 'sr') return ''; if (o.luar) return '<tr><td>Catatan</td><td>Tidak ada di rekap ruas, jadi tidak dihitung</td></tr>'; const q = PROG.get(o.id.toLowerCase()), pj = o.t === 'pipa' ? prLen(o.f) : 1, m = o.t === 'pipa' ? prPipa(o.f) : q && q.m > 0 ? 1 : 0;
   const t = !m ? 'Belum terpasang' : o.t === 'mh' || m >= pj - .05 ? 'Terpasang' : 'Terpasang ' + fmt(m, 1) + ' dari ' + fmt(pj, 1) + ' m (' + persen(m, pj) + ')';
   return '<tr><td>Progress</td><td>' + (m ? '<b class="prok">' + t + '</b>' + (q.tg ? '<br>' + esc(dTxt(q.tg)) : '') + (q.n ? ' · ' + esc(q.n) : '') : t) + '</td></tr>';
 }
@@ -327,7 +327,7 @@ function popTitik(o) {
   h += '<tr><td>' + (o.t === 'pipa' ? 'Titik tengah' : 'Koordinat') + '</td><td>' + o.ll[0].toFixed(6) + ', ' + o.ll[1].toFixed(6) + '</td></tr></table>';
   const pair = new Set([o.id]); window.__plist = FOTOS.filter(p => { const l = fLink(p); return l && pair.has(l.id); }).sort(fSort); const ph = window.__plist;
   if (ph.length) h += '<div class="sm" style="margin-top:6px">' + ph.length + ' foto dokumentasi</div><div class="ph">' + ph.slice(0, 8).map(p => fImg(p, 200, 'data-lb="__p" data-fid="' + esc(p.id) + '"')).join('') + '</div>';
-  h += '<div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap">' + (TAMU || !C.FOTO_URL || o.t === 'sr' ? '' : '<button class="btn sm pri" data-prog="' + esc(o.id) + '">Isi progress</button>') + (TAMU ? '' : '<button class="btn sm" data-up="' + esc(o.id) + '"><svg class="s" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4zM12 16.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z"/></svg>Unggah foto ' + (o.t === 'pipa' ? 'ruas ini' : 'titik ini') + '</button>') + '<a class="btn sm" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=' + o.ll[0] + ',' + o.ll[1] + '">Navigasi</a></div>';
+  h += '<div style="margin-top:8px;display:flex;gap:6px;flex-wrap:wrap">' + (TAMU || !C.FOTO_URL || o.t === 'sr' || o.luar ? '' : '<button class="btn sm pri" data-prog="' + esc(o.id) + '">Isi progress</button>') + (TAMU ? '' : '<button class="btn sm" data-up="' + esc(o.id) + '"><svg class="s" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4zM12 16.5a3.5 3.5 0 1 0 0-7 3.5 3.5 0 0 0 0 7z"/></svg>Unggah foto ' + (o.t === 'pipa' ? 'ruas ini' : 'titik ini') + '</button>') + '<a class="btn sm" target="_blank" rel="noopener" href="https://www.google.com/maps/dir/?api=1&destination=' + o.ll[0] + ',' + o.ll[1] + '">Navigasi</a></div>';
   return h;
 }
 map.on('popupopen', e => {

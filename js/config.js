@@ -12,11 +12,12 @@ window.CFG = {
   ZOOM: 15.5,
   BASEMAP: 'esri_label',             // peta dasar awal: esri, esri_label, esri_street, esri_topo
 
-  // Arti warna garis di KMZ gambar kerja, dicocokkan dengan rekap ruas manhole dan BOQ.
+  // Warna garis menurut jenis pipa di rekap jalur pipa per zona.
   LAYER_PIPA: {
     '#43b02a': 'PVC Ø200 mm',
-    '#fedd00': 'PVC Ø250–300 mm',
     '#ff8200': 'PVC Ø250 mm',
+    '#00c2de': 'HDPE Ø250 mm',
+    '#fedd00': 'PVC Ø300 mm',
     '#8e0101': 'RCP Ø400 mm',
     '#0033a0': 'RCP Ø450 mm',
     '#c724b1': 'RCP Ø800 mm'

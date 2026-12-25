@@ -39,7 +39,7 @@ Isi folder:
 
 - Klik pipa atau manhole di peta → **Isi progress** → pilih status, tanggal, nama, dan kode unggah → **Simpan**.
 - Setiap pengisian menambah satu baris di sheet **Progress** pada spreadsheet log foto. Yang berlaku adalah baris paling bawah untuk tiap ID, jadi koreksi cukup dengan mengisi ulang.
-- Persentase dihitung dari panjang ruas di peta (KMZ), bukan dari volume BOQ.
+- Persentase dihitung dari panjang ruas di rekap jalur pipa per zona, bukan dari volume BOQ.
 - Artefak MAP memakai salinan data saat artefak terakhir diperbarui.
 
 ## Langkah 2 — Isi pengaturan web
@@ -68,7 +68,7 @@ Untuk memperbarui data/peta: ganti file di repository (Add file → Upload files
 
 ## Memperbarui data peta dari KMZ/CAD
 
-Data `data/peta.enc.json` dibuat dari *Titik SR Rencana & Realisasi.kmz* (30 Nov 2026). Bila gambar kerja berubah, kirim KMZ terbaru ke Claude untuk dikonversi ulang, atau ekspor dari QGIS ke GeoJSON (WGS84 / EPSG:4326) dengan nama file yang sama. Perbarui juga tanggal di `data/meta.json`.
+Data `data/peta.enc.json` dibuat dari *Titik SR Rencana & Realisasi.kmz* (30 Nov 2026). Nama manhole, zona, jenis, metode, dan panjang ruas mengikuti *REKAN_JALUR_PIPA_PERZONA_FIX.xlsx* (25 Des 2026, sheet zona 1–5). Bila gambar kerja berubah, kirim KMZ terbaru ke Claude untuk dikonversi ulang, atau ekspor dari QGIS ke GeoJSON (WGS84 / EPSG:4326) dengan nama file yang sama. Perbarui juga tanggal di `data/meta.json`.
 
 ## Urutan memperbarui (artefak MAP dulu, lalu GitHub)
 
