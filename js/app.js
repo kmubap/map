@@ -183,8 +183,11 @@ $('zSel').onchange = e => zonaSet(e.target.value);
 /* Foto ikut zona titiknya; foto GPS tanpa titik ikut ruas pipa terdekat (paling jauh 150 m). */
 function zFoto(p) {
   if (!zona) return true; const l = fLink(p); if (l && l.z) return zCocok(l.z);
+  return zDekat(p) === zona;
+}
+function zDekat(p) {
   if (p._z === undefined) { let best = 150, z = 0; const kx = 111320 * Math.cos(p.lat * Math.PI / 180); PIPA.features.forEach(f => { const c = f.geometry.coordinates; for (let i = 1; i < c.length; i++) { const ax = (c[i - 1][0] - p.lng) * kx, ay = (c[i - 1][1] - p.lat) * 110574, dx = (c[i][0] - c[i - 1][0]) * kx, dy = (c[i][1] - c[i - 1][1]) * 110574, q = dx * dx + dy * dy, t = q ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / q)) : 0, d = Math.hypot(ax + t * dx, ay + t * dy); if (d < best) { best = d; z = f.properties.zona; } } }); p._z = z; }
-  return p._z === zona;
+  return p._z;
 }
 const pipaStyle = f => ({color: pipaColor(f.properties.layer), weight: 3.5, opacity: .95});
 function buildPipa() {
@@ -295,6 +298,7 @@ const itNama = (o, x) => o.t === 'pipa' ? x[2] : x[0] === 'shaft' ? SHJ[mhShaft(
 /* Bar untuk manhole; khusus item shaft dirinci per jenis shaft. */
 const mhBar = (m, kls) => { if (!m.length) return ''; const j = L0 => L0.reduce((a, f) => a + prMh(f), 0); if (prI !== 'shaft') return prBar('Manhole', j(m), m.length, 'manhole', kls); return prBar('Shaft', j(m), m.length, 'shaft', kls); };
 const shBar = m => Object.entries(SHJ).map(([k, [n, c]]) => { const L0 = m.filter(f => mhShaft(f) && mhShaft(f).j === k); return L0.length ? prBar('<i class="shi ' + k + '"></i>' + n, L0.reduce((a, f) => a + prMh(f), 0), L0.length, 'shaft', 'jn', c) : ''; }).join('');
+let PRS = null; // presentasi (js/presentasi.js)
 let prI = 'pasang';
 const PROG = new Map(); let prG = 'zona', prSiap = false, prLama = false;
 const prLen = f => f.properties.length_m || 0;
@@ -335,6 +339,7 @@ function progPeta() {
 function progTerima(L0) {
   PROG.clear(); (Array.isArray(L0) ? L0 : []).forEach(q => { if (q && q[0] && isFinite(q[1])) PROG.set(String(q[0]).toLowerCase(), {m: +q[1], tg: String(q[2] || ''), n: String(q[3] || '')}); });
   prSiap = true; progPeta(); progRender(); if (prO && !$('prm').hidden && !prKirim) { prPilihan(); prKini(); }
+  if (PRS) PRS.segar();
 }
 function loadProg() {
   fetch(C.FOTO_URL + '?mode=progress', {cache: 'no-store'}).then(r => r.json()).then(j => {
@@ -739,7 +744,7 @@ function renderFoto() {
   });
   const w = fWin();
   $('dInfo').innerHTML = fotoSt === 'gagal' ? 'Daftar foto belum bisa dimuat' : !fotoSt && C.FOTO_URL ? 'Memuat foto…' : vis.length + ' foto<span>' + (fDays >= 9999 ? ' (semua)' : fDays > 1 ? ' · ' + dTxt(w.a) + ' – ' + dTxt(w.b) : ' · ' + dTxt(w.b)) + '</span>';
-  topRender(); if (!$('gal').hidden) galRender();
+  topRender(); if (!$('gal').hidden) galRender(); if (PRS) PRS.segar();
 }
 function aktivitas(all, vis) {
   const cnt = {}; all.forEach(p => { const k = jenisKey(p.j); cnt[k] = (cnt[k] || 0) + 1; });
@@ -1252,6 +1257,14 @@ $('psX').onclick = $('psOk').onclick = () => { $('pasang').hidden = true; };
 pwaTombol();
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
 
+/* ---------- Presentasi ---------- */
+PRS = window.PRESENTASI({L, $, esc, fmt, persen, dTxt, C, ITEM, itDef, prLen, prPipa, prMh, SHJ, mhShaft, PERK, drv, tenang, Lambang, jam, inisial, titikFoto, jenisKey,
+  pipa: () => PIPA && PIPA.features.filter(dihitung), mh: () => MH.features.filter(dihitung), foto: () => [...FOTOS].sort(fSort), fotoSt: () => fotoSt, orang: orangList, hariIni: () => ymd(new Date()), prSiap: () => prSiap,
+  fotoZona: p => { const l = fLink(p); return l && l.z ? l.z : [zDekat(p)]; }, warnaFoto: p => JW[jenisKey(p.j)],
+  jenisFoto: F => JENIS.map(([id, n, c]) => ({id, n, c, k: F.filter(p => jenisKey(p.j) === id).length})).filter(x => x.k).sort((a, b) => b.k - a.k),
+  dataSampai: () => { let ak = ''; PROG.forEach(q => { if (q.tg > ak) ak = q.tg; }); return !prSiap ? prLama ? 'Data progress belum bisa dimuat.' : 'Memuat data progress…' : ak ? 'Data progress sampai ' + dTxt(ak) + '.' : 'Belum ada progress yang diisi.'; },
+  ubin: m => tile('World_Imagery').addTo(m), muat: () => { if (C.FOTO_URL) { loadProg(); loadFoto(); } }, strip: () => stSet(true), galeri: () => galOpen()});
+
 /* ---------- Panduan singkat ---------- */
 const TOUR = [
   ['Selamat datang di WEBGIS CWIS-05', 'Peta ini menampilkan jalur pipa dan manhole proyek beserta foto dokumentasi semua jenis pekerjaan lapangan — galian pipa, jacking, manhole, sambungan rumah, test pit, pengembalian kondisi, K3 — yang terikat ke titik GPS.'],
@@ -1259,7 +1272,8 @@ const TOUR = [
   ['Aktivitas lapangan', 'Panel Aktivitas lapangan merangkum foto per jenis pekerjaan pada rentang tanggal terpilih. Klik satu jenis untuk menampilkan fotonya saja di peta.'],
   ['Progress pekerjaan', 'Panel ini menampilkan persentase pekerjaan pipa dan manhole: total, per zona, dan per jenis pipa. Pilih item pekerjaannya (pemasangan, galian, urugan, dan lainnya); tanda di peta mengikuti item itu. Menu Strip map menampilkan tiap jalur pipa sebagai garis lurus, per zona atau per jenis pipa, beserta progressnya. Untuk mengisi, klik garis pipa atau manhole di peta, lalu tekan Isi progress dan isi panjang yang dikerjakan pada periodenya; kumulatifnya dihitung otomatis dan semua pengisian tersimpan di Riwayat.'],
   ['Foto lapangan', 'Tombol kamera di kanan bawah langsung membuka kamera; koordinat GPS HP dan watermark ditambahkan otomatis. Untuk foto yang sudah ada, tekan tombol unggah di kiri bawah, lalu pakai koordinat GPS di dalam file atau isi ID manhole/ruas.'],
-  ['Foto per tanggal', 'Bar di atas peta mengatur tanggal dan rentang foto yang tampil. Menu Galeri menampilkan semua foto, bisa dikelompokkan dan disaring; ketuk nama kontributor untuk melihat fotonya.']
+  ['Foto per tanggal', 'Bar di atas peta mengatur tanggal dan rentang foto yang tampil. Menu Galeri menampilkan semua foto, bisa dikelompokkan dan disaring; ketuk nama kontributor untuk melihat fotonya.'],
+  ['Presentasi', 'Menu Presentasi menampilkan paparan layar penuh: lingkup pekerjaan, progress total, per item, dan per zona, lalu foto lapangan. Peta bergerak mengikuti paparan. Pakai tombol panah untuk berpindah.']
 ];
 let tI = 0;
 function tourShow() { $('tH').textContent = TOUR[tI][0]; $('tB').innerHTML = '<p>' + esc(TOUR[tI][1]) + '</p>'; $('tN').textContent = (tI + 1) + ' / ' + TOUR.length; $('tPrev').disabled = tI === 0; $('tNext').textContent = tI === TOUR.length - 1 ? 'Selesai' : 'Berikutnya'; }

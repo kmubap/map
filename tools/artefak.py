@@ -6,7 +6,7 @@ S=os.path.dirname(os.path.dirname(os.path.abspath(__file__)))+'/';D=os.path.absp
 assert not S.startswith(D),'folder hasil tidak boleh memuat folder sumber';shutil.rmtree(D,ignore_errors=True)
 for d in('css','js','img','data'): os.makedirs(D+d)
 shutil.copytree(S+'vendor',D+'vendor',ignore=shutil.ignore_patterns('LICENSE*','images'))
-for f in('css/style.css','js/app.js','js/config.js','js/gerbang.js','js/wilayah.js','img/logo_jo.png','img/logo_wm.png','img/favicon.svg','data/meta.json','data/peta.enc.json','data/peta.tamu.json'): shutil.copy(S+f,D+f)
+for f in('css/style.css','js/app.js','js/presentasi.js','js/config.js','js/gerbang.js','js/wilayah.js','img/logo_jo.png','img/logo_wm.png','img/favicon.svg','data/meta.json','data/peta.enc.json','data/peta.tamu.json'): shutil.copy(S+f,D+f)
 WEB='https://kmubap.github.io/map/'
 s=open(S+'index.html').read()
 def r(a,b):
@@ -20,6 +20,7 @@ s=s.replace('<html lang="id">','<html lang="id" class="artefak">')
 r('<div class="fab ka">','<a class="btn pri keweb" href="'+WEB+'" target="_blank" rel="noopener">Satelit &amp; foto: buka WEBGIS<svg class="s" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 16L18 6M10 6h8v8"/></svg></a>\n    <div class="fab ka">')
 open(D+'index.html','w').write(s)
 s=open(D+'js/app.js').read()
+r("ubin: m => tile('World_Imagery').addTo(m)","ubin: () => {}")
 r("C.FOTO_URL = d.foto_url || C.FOTO_URL;","C.FOTO_URL = '';")
 s,n=re.subn(r"\(\) => \[tile\([^\n]*\]\]","() => []]",s);assert n==4,n
 s,n=re.subn(r"\n  \['foto', '[^\n]*","",s);print('layer foto',n)
@@ -42,6 +43,7 @@ s=s[:i]+'''const TOUR = [
   ['Selamat datang di MAP CWIS-05', 'Peta ini menampilkan jalur pipa, manhole, arah aliran, dan batas zona pekerjaan proyek.'],
   ['Cari & lihat titik', 'Ketik ID manhole (mis. MH-3473) atau ruas pipa (mis. P0329) di kolom cari, lalu Enter. Pakai pilihan zona untuk menampilkan satu zona saja. Klik manhole atau jalur pipa di peta untuk melihat detailnya.'],
   ['Progress pekerjaan', 'Panel ini menampilkan persentase pekerjaan pipa dan manhole menurut item yang dipilih: total, per zona, dan per jenis pipa. Untuk mengisi, klik garis pipa atau manhole, lalu tekan Isi progress di WEBGIS.'],
+  ['Presentasi', 'Menu Presentasi menampilkan paparan layar penuh: lingkup pekerjaan, progress total, per item, dan per zona. Peta bergerak mengikuti paparan. Pakai tombol panah untuk berpindah.'],
   ['Satelit dan foto lapangan', 'Gambar satelit, foto dokumentasi, dan unggah foto hanya tersedia di web. Tekan tombol "Satelit & foto: buka WEBGIS" di bawah peta.']
 '''+s[j:]
 open(D+'js/app.js','w').write(s)

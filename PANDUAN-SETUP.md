@@ -67,6 +67,11 @@ Untuk memperbarui data/peta: ganti file di repository (Add file → Upload files
 - Klik titik atau jalur pipa di peta → **Unggah foto titik/ruas ini** untuk langsung mengisi ID.
 - Foto tanpa ID otomatis menempel ke manhole/SR terdekat dalam radius 25 m.
 
+## Presentasi
+
+- Menu **Presentasi** di bar atas membuka paparan layar penuh: pembuka, lingkup, metode & perkerasan, progress pemasangan, per item, per zona, dokumentasi, foto lapangan (12 terbaru), dan ringkasan. Angkanya selalu mengikuti data terbaru.
+- Kendali: panah kiri/kanan atau pointer presentasi, spasi untuk maju, `F` layar penuh, `Esc` keluar. Tombol putar menjalankannya otomatis.
+
 ## Memperbarui data peta dari KMZ/CAD
 
 Data `data/peta.enc.json` dibuat dari *Titik SR Rencana & Realisasi.kmz* (30 Nov 2026). Nama manhole, zona, jenis, metode, dan panjang ruas mengikuti *REKAN_JALUR_PIPA_PERZONA_FIX.xlsx* (25 Des 2026, sheet zona 1–5). Titik shaft (45 titik) dari JALUR_PIPA_CWIS_05.kmz; 8 arrival shaft yang belum ada di gambar diperkirakan dari urutannya dan diberi tanda. Bila gambar kerja berubah, kirim KMZ terbaru ke Claude untuk dikonversi ulang, atau ekspor dari QGIS ke GeoJSON (WGS84 / EPSG:4326) dengan nama file yang sama. Perbarui juga tanggal di `data/meta.json`.
