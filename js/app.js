@@ -69,6 +69,10 @@ const Lambang = L.CircleMarker.extend({_updatePath() {
   c.closePath(); R._fillStroke(c, this);
 }});
 
+/* Popup: di HP disisakan ruang untuk tombol zoom di kanan, tingginya dibatasi (isi digulir), dan kontrol lain disembunyikan selama popup terbuka. */
+const KECIL = matchMedia('(max-width:820px),(max-height:500px)').matches;
+const POP = {maxWidth: Math.min(340, Math.max(232, innerWidth - 134)), maxHeight: KECIL ? Math.max(200, innerHeight - 150) : null, autoPanPaddingTopLeft: [10, KECIL ? 10 : 76], autoPanPaddingBottomRight: [60, 20]};
+map.on('popupopen', () => document.body.classList.add('pop')); map.on('popupclose', () => document.body.classList.remove('pop'));
 const SR_WARNA = '#4ade80';
 /* Jenis pekerjaan untuk foto dokumentasi (urutan = urutan di formulir & panel). Kata kunci dipakai juga untuk foto lama. */
 const JENIS = [
@@ -170,7 +174,7 @@ function buildPipa() {
     const o = {t: 'pipa', z: [p.zona], id: p.pipe_id, ll: [(mid[1] + mid2[1]) / 2, (mid[0] + mid2[0]) / 2], layer: l, f, dari: p.dari || ujung(cs[0]), ke: p.ke || ujung(cs[cs.length - 1]), luar: p.luar};
     byId.set(p.pipe_id.toLowerCase(), o);
     l.bindTooltip((o.dari && o.ke ? o.dari + ' – ' + o.ke + ' · ' : '') + jenisPipa(p) + ' · ' + fmt(p.length_m, 1) + ' m', {sticky: true});
-    l.bindPopup(() => popTitik(o), {maxWidth: 340, autoPanPaddingTopLeft: [10, 76], autoPanPaddingBottomRight: [60, 20]});
+    l.bindPopup(() => popTitik(o), POP);
     l.on('mouseover', () => { if (l !== pipaSel) l.setStyle({weight: 6}); });
     l.on('mouseout', () => { if (l !== pipaSel) l.setStyle(pipaStyle(f)); });
     l.on('click', e => { if (mOn) return; selPipa(l); o.klik = e.latlng; });
@@ -187,9 +191,9 @@ function buildMh() {
   MH.features.forEach(f => {
     const id = f.properties.manhole_id, ll = [f.geometry.coordinates[1], f.geometry.coordinates[0]];
     const o = {t: 'mh', id, ll, z: f.properties.zona, luar: f.properties.luar}; byId.set(id.toLowerCase(), o);
-    o.layer = L.circleMarker(ll, {pane: 'pPipa', renderer: KV, radius: nearZoomR(), color: '#fff', weight: 1.5, fillColor: '#0f1a33', fillOpacity: 1}).bindTooltip(id, {direction: 'top'}).bindPopup(() => popTitik(o), {maxWidth: 340, autoPanPaddingTopLeft: [10, 76], autoPanPaddingBottomRight: [60, 20]});
+    o.layer = L.circleMarker(ll, {pane: 'pPipa', renderer: KV, radius: nearZoomR(), color: '#fff', weight: 1.5, fillColor: '#0f1a33', fillOpacity: 1}).bindTooltip(id, {direction: 'top'}).bindPopup(() => popTitik(o), POP);
     zTambah('mh', o.layer, o.z);
-    const q = f.properties.shaft; if (q) zTambah('shaft', new Lambang(ll, {pane: 'pPipa', renderer: KV, j: q.j, radius: shR(), color: '#111827', weight: 1.5, dashArray: q.est ? '3 2' : null, fillColor: SHJ[q.j][1], fillOpacity: 1}).bindTooltip(id + ' · ' + shTeks(q), {direction: 'top'}).bindPopup(() => popTitik(o), {maxWidth: 340, autoPanPaddingTopLeft: [10, 76], autoPanPaddingBottomRight: [60, 20]}), o.z);
+    const q = f.properties.shaft; if (q) zTambah('shaft', new Lambang(ll, {pane: 'pPipa', renderer: KV, j: q.j, radius: shR(), color: '#111827', weight: 1.5, dashArray: q.est ? '3 2' : null, fillColor: SHJ[q.j][1], fillOpacity: 1}).bindTooltip(id + ' · ' + shTeks(q), {direction: 'top'}).bindPopup(() => popTitik(o), POP), o.z);
   });
 }
 function buildSr() {
@@ -197,7 +201,7 @@ function buildSr() {
   SR.features.forEach(f => {
     const id = f.properties.sr_id, ll = [f.geometry.coordinates[1], f.geometry.coordinates[0]];
     const o = {t: 'sr', id, ll, z: [f.properties.zn], zona: f.properties.zona}; byId.set(id.toLowerCase(), o);
-    o.layer = L.circleMarker(ll, {pane: 'pPipa', renderer: KV, radius: nearZoomR(), color: '#fff', weight: 1.2, fillColor: SR_WARNA, fillOpacity: 1}).bindTooltip(id, {direction: 'top'}).bindPopup(() => popTitik(o), {maxWidth: 340, autoPanPaddingTopLeft: [10, 76], autoPanPaddingBottomRight: [60, 20]});
+    o.layer = L.circleMarker(ll, {pane: 'pPipa', renderer: KV, radius: nearZoomR(), color: '#fff', weight: 1.2, fillColor: SR_WARNA, fillOpacity: 1}).bindTooltip(id, {direction: 'top'}).bindPopup(() => popTitik(o), POP);
     zTambah('sr', o.layer, o.z);
   });
 }
@@ -328,7 +332,7 @@ function progBuka(id) {
   if (prLama) loadProg();
   prO = o; map.closePopup(); const pipa = o.t === 'pipa', t = ymd(new Date()), L0 = itUntuk(o);
   $('prH').textContent = 'Progress ' + (pipa ? (o.dari && o.ke ? o.dari + ' – ' + o.ke : 'ruas ' + o.id) : 'manhole ' + o.id);
-  $('prKet').textContent = pipa ? 'Ruas ' + o.id + ' · ' + jenisPipa(o.f.properties) + ' · panjang ' + fmt(prLen(o.f), 1) + ' m' : 'Manhole ' + o.id + (o.z && o.z[0] ? ' · Zona ' + o.z.join(' dan ') : '');
+  $('prKet').textContent = pipa ? 'Ruas ' + o.id + ' · ' + jenisPipa(o.f.properties) + ' · panjang ' + fmt(prLen(o.f), 1) + ' m' + (o.f.properties.perk ? ' · perkerasan ' + o.f.properties.perk.toLowerCase() : '') : 'Manhole ' + o.id + (o.z && o.z[0] ? ' · Zona ' + o.z.join(' dan ') : '') + (perkMh(o.id).length ? ' · perkerasan ' + perkMh(o.id).join(' dan ').toLowerCase() : '');
   $('prFi').innerHTML = L0.map(x => { const v = progNilai(o, x[0]); return '<option value="' + x[0] + '">' + esc(itNama(o, x)) + (v.m ? ' — ' + v.t.toLowerCase() : '') + '</option>'; }).join('');
   $('prSeb').hidden = !pipa; $('prTgl').max = t; $('prTgl').min = '2026-10-19'; $('prTgl').value = t; $('prNama').value = LS('nama'); $('prPin').value = LS('pin');
   prItem(L0.some(x => x[0] === prI) ? prI : 'pasang'); $('prm').hidden = false; $('prm').querySelector('.cbd').scrollTop = 0;
@@ -358,6 +362,8 @@ $('prOk').onclick = progSimpan; $('prBatal').onclick = $('prX').onclick = prTutu
 document.addEventListener('keydown', e => { if (e.key === 'Escape' && !$('prm').hidden) prTutup(); });
 
 /* ---------- Popup titik ---------- */
+/* Perkerasan eksisting dicatat per ruas di rekap; manhole mengikuti ruas yang terhubung kepadanya. */
+const perkMh = id => [...new Set(PIPA.features.filter(f => f.properties.perk && (f.properties.dari === id || f.properties.ke === id)).map(f => f.properties.perk))];
 function popTitik(o) {
   let h = '<h4>' + esc(o.id) + '</h4><table class="pp">';
   if (o.z && o.z[0]) h += '<tr><td>Zona</td><td>' + o.z.join(' dan ') + '</td></tr>';
@@ -365,12 +371,13 @@ function popTitik(o) {
     const mf = stMhF(o.id).properties; h += '<tr><td>Jenis</td><td>Manhole</td></tr>';
     if (mf.shaft) h += '<tr><td>Shaft</td><td><i class="shi ' + mf.shaft.j + '"></i> ' + shTeks(mf.shaft) + (mf.shaft.est ? '<br><small class="m">Belum ada di gambar, diperkirakan dari urutan shaft</small>' : '') + '</td></tr>';
     if (mf.dlm) h += '<tr><td>Kedalaman</td><td>' + fmt(mf.dlm, 2) + ' m <small class="m">muka tanah ke dasar pipa</small></td></tr>';
+    const pk = perkMh(o.id); if (pk.length) h += '<tr><td>Perkerasan eksisting</td><td>' + esc(pk.join(' dan ')) + (pk.length > 1 ? ' <small class="m">menurut ruas yang terhubung</small>' : '') + '</td></tr>';
     const terhubung = [...byId.values()].filter(x => x.t === 'pipa' && (x.dari === o.id || x.ke === o.id));
     if (terhubung.length) h += '<tr><td>Pipa terhubung</td><td>' + terhubung.map(x => esc(x.dari === o.id ? (x.ke || x.id) : (x.dari || x.id))).join(', ') + '</td></tr>';
   } else if (o.t === 'pipa') {
     const p = o.f.properties;
     h = '<h4>' + esc(o.dari && o.ke ? o.dari + ' – ' + o.ke : 'Jalur pipa ' + o.id) + '</h4><table class="pp">';
-    h += '<tr><td>ID ruas</td><td>' + esc(o.id) + '</td></tr>' + (p.zona ? '<tr><td>Zona</td><td>' + p.zona + '</td></tr>' : '') + '<tr><td>Jenis pipa</td><td><span class="sw" style="background:' + pipaColor(p.layer) + ';display:inline-block;vertical-align:middle;margin-right:6px"></span>' + esc(jenisPipa(p)) + '</td></tr>' + (p.metode ? '<tr><td>Metode</td><td>' + esc(p.metode) + '</td></tr>' : '');
+    h += '<tr><td>ID ruas</td><td>' + esc(o.id) + '</td></tr>' + (p.zona ? '<tr><td>Zona</td><td>' + p.zona + '</td></tr>' : '') + '<tr><td>Jenis pipa</td><td><span class="sw" style="background:' + pipaColor(p.layer) + ';display:inline-block;vertical-align:middle;margin-right:6px"></span>' + esc(jenisPipa(p)) + '</td></tr>' + (p.metode ? '<tr><td>Metode</td><td>' + esc(p.metode) + '</td></tr>' : '') + (p.perk ? '<tr><td>Perkerasan eksisting</td><td>' + esc(p.perk) + '</td></tr>' : '');
     h += '<tr><td>Panjang</td><td>' + fmt(p.length_m, 1) + ' m</td></tr><tr><td>Manhole ujung</td><td>' + esc(o.dari || '–') + ' dan ' + esc(o.ke || '–') + '</td></tr>';
   }
   else {
@@ -595,7 +602,7 @@ function renderFoto() {
     o.list.sort(fSort);
     L.marker(o.ll, {pane: 'pFoto', icon: L.divIcon({className: '', html: '<div class="fmk" style="background:' + JW[jenisKey(o.list[0].j)] + '"><span>' + o.list.length + '</span></div>', iconSize: [30, 30], iconAnchor: [4, 30], popupAnchor: [11, -28]})})
       .bindTooltip((o.l ? o.l.id : 'Titik GPS') + ' · ' + o.list.length + ' foto · ' + dTxt(o.list[0].day), {direction: 'right'})
-      .bindPopup(() => o.l ? popTitik(o.l) : popGps(o), {maxWidth: 340, autoPanPaddingTopLeft: [10, 76], autoPanPaddingBottomRight: [60, 20]}).addTo(G.foto);
+      .bindPopup(() => o.l ? popTitik(o.l) : popGps(o), POP).addTo(G.foto);
   });
   const w = fWin();
   $('dInfo').textContent = vis.length + ' foto' + (fDays >= 9999 ? ' (semua)' : fDays > 1 ? ' · ' + dTxt(w.a) + ' – ' + dTxt(w.b) : ' · ' + dTxt(w.b));
