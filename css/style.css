@@ -463,3 +463,9 @@ details.sec>summary small{margin-left:auto;font-size:12px}
 .prz .pr small{grid-column:2;grid-row:1}
 .prz .pr b{grid-column:3;grid-row:1}
 .prz .pr .bar{margin:4px 0 0}
+#prIt{margin-bottom:14px}
+#prFiL{margin-bottom:12px}
+.pit{display:flex;justify-content:space-between;gap:12px;padding:1px 0}
+.pit span{color:var(--ink);font-weight:400}
+.pit b{white-space:nowrap}
+.prno{color:var(--ink3);font-weight:400}

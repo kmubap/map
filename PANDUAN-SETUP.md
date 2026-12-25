@@ -35,10 +35,10 @@ Isi folder:
 
 > Setiap kali `Code.gs` diubah, lakukan **Terapkan → Kelola deployment → Edit → Versi baru → Terapkan** agar URL yang sama memakai kode terbaru.
 
-### Progress terpasang
+### Progress pekerjaan
 
-- Klik pipa atau manhole di peta → **Isi progress** → pilih status, tanggal, nama, dan kode unggah → **Simpan**.
-- Setiap pengisian menambah satu baris di sheet **Progress** pada spreadsheet log foto. Yang berlaku adalah baris paling bawah untuk tiap ID, jadi koreksi cukup dengan mengisi ulang.
+- Klik garis pipa atau manhole di peta → **Isi progress** → pilih item pekerjaan, status, tanggal, nama, dan kode unggah → **Simpan**.
+- Setiap pengisian menambah satu baris di sheet **Progress** pada spreadsheet log foto. Yang berlaku adalah baris paling bawah untuk tiap kode (`P0300` = pemasangan, `P0300/galian` = galian, dst.), jadi koreksi cukup dengan mengisi ulang.
 - Persentase dihitung dari panjang ruas di rekap jalur pipa per zona, bukan dari volume BOQ.
 - Artefak MAP memakai salinan data saat artefak terakhir diperbarui.
 

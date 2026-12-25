@@ -33,6 +33,7 @@ PJ=S+'../cwis05-webgis/progress.json'
 open(D+'data/progress.json','w').write(open(PJ).read() if os.path.exists(PJ) else '[]')
 r("function pulang() { map.setView(C.PUSAT, C.ZOOM); }","function pulang() { pasLayar(); }")
 s,n=re.subn(r"\nmap\.attributionControl\.addAttribution[^\n]*","",s);assert n==1
+r("(TAMU || !C.FOTO_URL || o.t === 'sr' || o.luar ? '' : '<button class=\"btn sm pri\" data-prog=\"' + esc(o.id) + '\">Isi progress</button>')","(o.t === 'sr' || o.luar ? '' : '<a class=\"btn sm pri\" target=\"_blank\" rel=\"noopener\" href=\""+WEB+"#isi=' + encodeURIComponent(o.id) + '\">Isi progress di WEBGIS</a>')")
 r("  if (location.hash === '#unggah') openUp();\n","")
 r("const pipaColor = c","/* Tanpa gambar satelit, tampilan awal memuat seluruh jaringan pipa. */\nfunction pasLayar() { map.invalidateSize({pan: false}); const b = G.pipa.getBounds(); if (b.isValid()) map.fitBounds(b, {padding: [30, 30], animate: false}); }\nconst pipaColor = c")
 s,n=re.subn(r"  TOUR\[3\]\[1\] = [^\n]*\];\n","",s);assert n==1
@@ -40,7 +41,7 @@ i=s.index("const TOUR = [");j=s.index("];",i)
 s=s[:i]+'''const TOUR = [
   ['Selamat datang di MAP CWIS-05', 'Peta ini menampilkan jalur pipa, manhole, arah aliran, dan batas zona pekerjaan proyek.'],
   ['Cari & lihat titik', 'Ketik ID manhole (mis. MH-3473) atau ruas pipa (mis. P0329) di kolom cari, lalu Enter. Pakai pilihan zona untuk menampilkan satu zona saja. Klik manhole atau jalur pipa di peta untuk melihat detailnya.'],
-  ['Progress terpasang', 'Panel ini menampilkan persentase pipa dan manhole yang sudah terpasang, total, per zona, dan per jenis pipa. Progress diisi lewat WEBGIS.'],
+  ['Progress pekerjaan', 'Panel ini menampilkan persentase pekerjaan pipa dan manhole menurut item yang dipilih: total, per zona, dan per jenis pipa. Untuk mengisi, klik garis pipa atau manhole, lalu tekan Isi progress di WEBGIS.'],
   ['Satelit dan foto lapangan', 'Gambar satelit, foto dokumentasi, dan unggah foto hanya tersedia di web. Tekan tombol "Satelit & foto: buka WEBGIS" di bawah peta.']
 '''+s[j:]
 open(D+'js/app.js','w').write(s)
