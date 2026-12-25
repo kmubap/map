@@ -11,9 +11,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="WEBGIS CWIS-05"><meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
-<link rel="stylesheet" href="css/style.css?v=20261225zb">
+<link rel="stylesheet" href="css/style.css?v=20261225zc">
 <script>try{if(localStorage.getItem('c05_tema')==='terang')document.documentElement.dataset.tema='terang'}catch(e){}</script>
-<script src="js/gerbang.js?v=20261225zb"></script>
+<script src="js/gerbang.js?v=20261225zc"></script>
 </head>
 <body>
 <header id="hd">
@@ -105,18 +105,21 @@
   <!-- Halaman strip map -->
   <section id="strip" aria-labelledby="stH" hidden>
     <div class="sth">
-      <div><h2 id="stH">Strip map</h2><p class="sm" id="stSub"></p></div>
+      <div><h2 id="stH">Strip map</h2><p class="sm">Jalur pipa dibentangkan lurus menurut arah aliran, beserta progressnya</p></div>
       <button class="btn" id="stX" type="button"><svg class="s" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>Kembali ke peta</button>
     </div>
     <div class="stf">
-      <div class="sg" id="stM" role="group" aria-label="Kelompokkan strip map"><button type="button" data-stm="zona">Per zona</button><button type="button" data-stm="jenis">Per jenis pipa</button></div>
-      <select id="stIt" aria-label="Item pekerjaan"></select>
-      <select id="stS" aria-label="Saring"></select>
+      <div class="stc"><span>Kelompokkan</span><div class="sg" id="stM" role="group" aria-label="Kelompokkan strip map"><button type="button" data-stm="zona">Per zona</button><button type="button" data-stm="jenis">Per jenis pipa</button></div></div>
+      <label class="stc"><span>Item pekerjaan</span><select id="stIt"></select></label>
+      <label class="stc"><span id="stSl"></span><select id="stS"></select></label>
     </div>
     <div class="stk" id="stK" role="group" aria-label="Pilihan strip map"></div>
-    <div class="sec str" id="stT"></div>
-    <div id="stL"></div>
-    <p class="sm" id="stN"></p>
+    <div class="stw">
+      <div class="str"><div><h3 id="stJ"></h3><p class="sm" id="stI"></p></div><div class="stb" id="stT"></div></div>
+      <div class="stg" id="stG"></div>
+      <div class="sthr"><span>Jalur</span><span>Hulu → hilir <small>panjang ruas (m) di atas, nomor manhole di bawah</small></span></div>
+      <div id="stL"></div>
+    </div>
   </section>
 </main>
 
@@ -256,8 +259,8 @@
 <div id="toast" role="status" aria-live="polite"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
-<script src="js/config.js?v=20261225zb"></script>
-<script src="js/wilayah.js?v=20261225zb"></script>
-<script src="js/app.js?v=20261225zb"></script>
+<script src="js/config.js?v=20261225zc"></script>
+<script src="js/wilayah.js?v=20261225zc"></script>
+<script src="js/app.js?v=20261225zc"></script>
 </body>
 </html>

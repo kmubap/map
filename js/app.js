@@ -13,13 +13,13 @@ const HARI = ['Minggu','Senin','Selasa','Rabu','Kamis','Jumat','Sabtu'], BLN = [
 const dTxt = (s, full) => { if (!s) return ''; const q = s.split('-').map(Number), w = new Date(Date.UTC(q[0], q[1] - 1, q[2])).getUTCDay(); return (full ? HARI[w] + ', ' : '') + q[2] + ' ' + (full ? BLN[q[1] - 1] : BLN[q[1] - 1].slice(0, 3)) + ' ' + q[0]; };
 const jam = w => { const d = new Date(w); return isNaN(d) ? '' : d.toLocaleTimeString('id-ID', {timeZone: C.TZ, hour: '2-digit', minute: '2-digit', hour12: false}).replace('.', ':'); };
 const drv = (id, w) => 'https://drive.google.com/thumbnail?id=' + encodeURIComponent(id) + '&sz=w' + w;
-/* Mode lihat saja (masuk tanpa kode): tanpa unggah dan tanpa download; foto tidak bisa diklik kanan, disalin, ditarik, atau dicetak. */
+/* Mode lihat saja (masuk sebagai tamu): tanpa unggah dan tanpa download; foto tidak bisa diklik kanan, disalin, ditarik, atau dicetak. */
 let TAMU = false;
 /* Foto kecil. Saat mode lihat saja gambar dibungkus agar klik/tekan lama tidak pernah mengenai gambarnya. */
 const fImg = (p, w, atr) => { const im = '<img src="' + drv(p.id, w) + '" alt="" loading="lazy" referrerpolicy="no-referrer"'; return TAMU ? '<span class="fs" ' + atr + '>' + im + ' draggable="false"></span>' : im + ' ' + atr + '>'; };
 function modeTamu() {
   TAMU = true; document.documentElement.classList.add('tamu');
-  TOUR[3][1] = TOUR[3][1].replace(/ Untuk mengisi[^.]*\./, ''); TOUR[4] = ['Mode lihat saja', 'Anda masuk tanpa kode, jadi foto hanya dapat dilihat. Untuk mengunggah atau mengunduh foto, tekan tombol Lihat saja di peta lalu masuk dengan kode akses.'];
+  TOUR[3][1] = TOUR[3][1].replace(/ Untuk mengisi[^.]*\./, ''); TOUR[4] = ['Mode lihat saja', 'Anda masuk sebagai tamu, jadi foto hanya dapat dilihat. Untuk mengunggah atau mengunduh foto, tekan tombol Lihat saja di peta lalu masuk dengan kode akses.'];
   $('bFoto').remove(); $('bUnggah').remove(); $('lbD').remove(); $('bKode').hidden = false; $('bKode').onclick = () => location.reload();
   const tolak = e => { if (!e.target.closest || !e.target.closest('input,textarea')) e.preventDefault(); };
   ['contextmenu', 'dragstart', 'copy', 'cut'].forEach(n => document.addEventListener(n, tolak, true));
@@ -400,48 +400,61 @@ function stJalur(L0) {
 const stKel = () => ST.m === 'zona'
   ? [...new Set(PIPA.features.map(f => f.properties.zona).filter(Boolean))].sort().map(z => [z, 'Zona ' + z, f => f.properties.zona === z])
   : Object.entries(C.LAYER_PIPA).map(([c, n]) => [c, n, f => f.properties.layer === c]);
-const stPersen = L0 => { const D = itDef(prI), p = L0.filter(D[4]), m = p.length ? null : stMh(L0).filter(D[5]); return p.length ? persen(p.reduce((a, f) => a + prPipa(f), 0), p.reduce((a, f) => a + prLen(f), 0)) : m.length ? persen(m.reduce((a, f) => a + prMh(f), 0), m.length) : '–'; };
 let MHF = null; const stMhF = id => { if (!MHF) MHF = new Map(MH.features.map(f => [f.properties.manhole_id, f])); return MHF.get(id); };
 const stMh = L0 => [...new Set(L0.flatMap(f => [f.properties.dari, f.properties.ke]))].map(stMhF).filter(Boolean);
+/* Pita abu-abu bergaris warna pipa = belum; terisi penuh warna pipa = selesai. Skala jalur dirapatkan sedikit bila dengan begitu muat satu baris; selebihnya dilipat. */
 function stGambar(jl, W) {
-  const SK = 1.5, PX = 20, TB = 50, D = itDef(prI), brs = [[]]; let x = 0, lw = 0;
-  jl.r.forEach(f => { const w = Math.max(28, prLen(f) * SK); if (x && x + w > W - PX * 2) { brs.push([]); x = 0; } brs[brs.length - 1].push({f, x, w}); x += w; lw = Math.max(lw, x); });
+  const PX = 20, TB = 64, D = itDef(prI), brs = [[]], lebar = k => jl.r.reduce((a, f) => a + Math.max(34, prLen(f) * k), 0); let x = 0, lw = 0, SK = 1.7;
+  for (let k = 1.7; k >= 1.1; k -= .05) if (lebar(k) <= W - PX * 2) { SK = k; break; }
+  jl.r.forEach(f => { const w = Math.min(W - PX * 2, Math.max(34, prLen(f) * SK)); if (x && x + w > W - PX * 2) { brs.push([]); x = 0; } brs[brs.length - 1].push({f, x, w}); x += w; lw = Math.max(lw, x); });
   let h = '';
   brs.forEach((b, i) => {
     const y = i * TB; let akhir = -99;
     b.forEach(({f, x, w}) => {
       const p = f.properties, laku = D[4](f), m = laku ? prPipa(f) : 0, c = pipaColor(p.layer), t = fmt(prLen(f), 1), X = PX + x;
-      h += '<g data-sid="' + esc(p.pipe_id) + '"><title>' + esc(p.dari + ' – ' + p.ke + ' · ' + jenisPipa(p) + ' · ' + t + ' m' + (laku ? ' · ' + persen(m, prLen(f)) : '')) + '</title><rect x="' + X + '" y="' + (y + 2) + '" width="' + w + '" height="36" fill="transparent"/>'
-        + '<rect x="' + X + '" y="' + (y + 15) + '" width="' + w + '" height="12" fill="' + c + '" opacity="' + (laku ? .3 : .12) + '"/>' + (m ? '<rect x="' + X + '" y="' + (y + 15) + '" width="' + (w * m / prLen(f)).toFixed(1) + '" height="12" fill="' + c + '"/>' : '')
-        + (w >= t.length * 5.4 + 8 ? '<text class="stp" x="' + (X + w / 2) + '" y="' + (y + 10) + '">' + t + '</text>' : '') + '</g>';
+      h += '<g class="' + (laku ? 'str1' : 'str0') + '" data-sid="' + esc(p.pipe_id) + '"><title>' + esc(p.dari + ' – ' + p.ke + ' · ' + jenisPipa(p) + ' · ' + t + ' m' + (laku ? ' · ' + (m ? persen(m, prLen(f)) + ' selesai' : 'belum') : '')) + '</title><rect x="' + X + '" y="' + y + '" width="' + w + '" height="44" fill="transparent"/>'
+        + '<rect class="pt" x="' + X + '" y="' + (y + 18) + '" width="' + w + '" height="14"' + (laku ? ' style="stroke:' + c + '"' : '') + '/>' + (m ? '<rect x="' + X + '" y="' + (y + 17) + '" width="' + (w * m / prLen(f)).toFixed(1) + '" height="16" fill="' + c + '"/>' : '')
+        + '<text class="stp" x="' + (X + w / 2) + '" y="' + (y + 11) + '">' + t + '</text></g>';
     });
     const u = b[b.length - 1], tt = b.map(q => [q.f.properties.dari, PX + q.x]).concat([[u.f.properties.ke, PX + u.x + u.w]]);
     tt.forEach(([id, X], n) => {
-      const g = stMhF(id), ok = g && D[5](g) && prMh(g), ujung = n === tt.length - 1, tulis = ujung || (X - akhir >= 34 && tt[tt.length - 1][1] - X >= 34) || n === 0; if (tulis) akhir = X;
-      h += '<g data-sid="' + esc(id) + '"><title>' + esc(id) + (ok ? ' · selesai' : '') + '</title><circle cx="' + X + '" cy="' + (y + 21) + '" r="7" fill="transparent"/><circle class="stm" cx="' + X + '" cy="' + (y + 21) + '" r="4.500" style="fill:' + (ok ? PR_MH : '#0f1a33') + '"/>' + (tulis ? '<text class="stq" x="' + X + '" y="' + (y + 41) + '">' + esc(id.replace(/^MH-/, '')) + '</text>' : '') + '</g>';
+      const g = stMhF(id), ok = g && D[5](g) && prMh(g), ujung = n === tt.length - 1, tulis = ujung || n === 0 || (X - akhir >= 33 && tt[tt.length - 1][1] - X >= 33); if (tulis) akhir = X;
+      h += '<g data-sid="' + esc(id) + '"><title>' + esc(id) + (g && D[5](g) ? (ok ? ' · selesai' : ' · belum') : '') + '</title><circle cx="' + X + '" cy="' + (y + 25) + '" r="9" fill="transparent"/><circle class="stm' + (ok ? ' ok' : '') + '" cx="' + X + '" cy="' + (y + 25) + '" r="6"/>' + (tulis ? '<text class="stq" x="' + X + '" y="' + (y + 48) + '">' + esc(id.replace(/^MH-/, '')) + '</text>' : '') + '</g>';
     });
   });
-  const w = Math.ceil(lw + PX * 2), H = brs.length * TB - 4;
+  const w = Math.ceil(lw + PX * 2), H = brs.length * TB - 12;
   return '<svg width="' + w + '" height="' + H + '" viewBox="0 0 ' + w + ' ' + H + '" role="img" aria-label="Strip map ' + esc(jl.r[0].properties.dari + ' ke ' + jl.r[jl.r.length - 1].properties.ke) + '">' + h + '</svg>';
 }
 /* Nama jalur: nama jalan yang paling panjang dilalui, kalau ada di data. */
 function stNama(jl) { const m = new Map(); jl.r.forEach(f => { const j = f.properties.jalan; if (j) m.set(j, (m.get(j) || 0) + prLen(f)); }); const t = [...m].sort((a, b) => b[1] - a[1])[0]; return t ? t[0] : ''; }
+/* Persentase kelompok ruas: menurut panjang pipa, atau jumlah manhole bila itemnya khusus manhole. */
+function stNilai(L0) {
+  const D = itDef(prI), j = (a, f) => a.reduce((s, x) => s + f(x), 0), p = L0.filter(D[4]); let a = j(p, prPipa), b = j(p, prLen);
+  if (!p.length) { const m = stMh(L0).filter(D[5]); a = j(m, prMh); b = m.length; }
+  return b ? {t: prSiap ? persen(a, b) : '–', w: prSiap ? a / b * 100 : 0} : {t: 'tidak ada', w: 0, x: true};
+}
+const stMini = v => '<span class="bar"><i style="width:' + v.w + '%"></i></span>';
 function stRender() {
   if (!stBuka() || !PIPA) return;
-  const K = stKel(), semua = PIPA.features.filter(dihitung), D = itDef(prI); if (!K.some(k => k[0] === ST.k)) ST.k = K[0][0];
-  const P1 = semua.filter(K.find(k => k[0] === ST.k)[2]), nm = K.find(k => k[0] === ST.k)[1];
+  const K = stKel(), semua = PIPA.features.filter(dihitung), D = itDef(prI), zn = ST.m === 'zona'; if (!K.some(k => k[0] === ST.k)) ST.k = K[0][0];
+  const kel = K.find(k => k[0] === ST.k), P1 = semua.filter(kel[2]), jum = (a, f) => a.reduce((s, x) => s + f(x), 0);
   document.querySelectorAll('[data-stm]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.stm === ST.m)));
-  $('stK').innerHTML = K.map(([k, n, f]) => '<button type="button" class="btn" data-stk="' + k + '" aria-pressed="' + (k === ST.k) + '">' + (ST.m === 'jenis' ? '<i class="sw" style="background:' + pipaColor(k) + '"></i>' : '') + esc(n) + '<b>' + (prSiap ? stPersen(semua.filter(f)) : '–') + '</b></button>').join('');
-  const sb = ST.m === 'zona' ? Object.entries(C.LAYER_PIPA).filter(([c]) => P1.some(f => f.properties.layer === c)) : [...new Set(P1.map(f => f.properties.zona))].sort().map(z => [String(z), 'Zona ' + z]);
+  $('stK').innerHTML = K.map(([k, n, f]) => { const g = semua.filter(f), v = stNilai(g); return '<button type="button" class="stt" data-stk="' + k + '" aria-pressed="' + (k === ST.k) + '"><span>' + (zn ? '' : '<i class="sw" style="background:' + pipaColor(k) + '"></i>') + esc(n) + '</span><b>' + v.t + '</b>' + stMini(v) + '<small>' + fmt(jum(g, prLen)) + ' m</small></button>'; }).join('');
+  const sb = zn ? Object.entries(C.LAYER_PIPA).filter(([c]) => P1.some(f => f.properties.layer === c)) : [...new Set(P1.map(f => f.properties.zona))].sort().map(z => [String(z), 'Zona ' + z]);
   if (!sb.some(x => x[0] === ST.s)) ST.s = '';
-  $('stS').innerHTML = '<option value="">' + (ST.m === 'zona' ? 'Semua jenis pipa' : 'Semua zona') + '</option>' + sb.map(([v, n]) => '<option value="' + v + '">' + esc(n) + '</option>').join(''); $('stS').value = ST.s; $('stIt').value = prI;
-  const L0 = P1.filter(f => !ST.s || String(ST.m === 'zona' ? f.properties.layer : f.properties.zona) === ST.s), J = stJalur(L0), M0 = stMh(L0), pj = L0.filter(D[4]), mj = M0.filter(D[5]), jum = (a, f) => a.reduce((s, x) => s + f(x), 0);
-  $('stSub').textContent = nm + (ST.s ? ' · ' + sb.find(x => x[0] === ST.s)[1] : '') + ' · ' + fmt(jum(L0, prLen), 1) + ' m · ' + fmt(L0.length) + ' ruas · ' + fmt(M0.length) + ' manhole · ' + fmt(J.length) + ' jalur';
-  $('stT').innerHTML = '<h3>' + esc(D[1]) + '</h3><div class="stb">' + (pj.length ? prBar('Pipa', jum(pj, prPipa), jum(pj, prLen), 'm', 'bs') : '') + (mj.length ? prBar('Manhole', jum(mj, prMh), mj.length, 'manhole', 'bs mh') : '') + (pj.length || mj.length ? '' : '<p class="sm">Item ini tidak ada di kelompok yang dipilih.</p>') + '</div>';
-  stLebar = $('stL').clientWidth; const W = stLebar - 24;
-  $('stL').innerHTML = J.map(jl => { const a = jl.r[0].properties.dari, z = jl.r[jl.r.length - 1].properties.ke, n = stNama(jl);
-    return '<article class="stj"><header><div><b>' + esc(n || a + ' → ' + z) + '</b><small>' + (n ? esc(a + ' → ' + z) + ' · ' : '') + fmt(jl.L, 1) + ' m</small></div><strong>' + (prSiap ? stPersen(jl.r) : '–') + '</strong></header>' + stGambar(jl, W) + '</article>'; }).join('');
-  $('stN').textContent = 'Tiap kotak = satu jalur menurut arah aliran, dari hulu (kiri) ke hilir. Angka di atas pita = panjang ruas (m), angka di bawah = nomor manhole. Bagian pekat = panjang yang selesai, bukan posisinya. Manhole hijau = selesai. Klik ruas atau manhole untuk rincian' + (TAMU || !C.FOTO_URL ? '.' : ' dan mengisi progress.');
+  $('stSl').textContent = zn ? 'Jenis pipa' : 'Zona';
+  $('stS').innerHTML = '<option value="">' + (zn ? 'Semua jenis pipa' : 'Semua zona') + '</option>' + sb.map(([v, n]) => '<option value="' + v + '">' + esc(n) + '</option>').join(''); $('stS').value = ST.s; $('stIt').value = prI;
+  const L0 = P1.filter(f => !ST.s || String(zn ? f.properties.layer : f.properties.zona) === ST.s), M0 = stMh(L0), pj = L0.filter(D[4]), mj = M0.filter(D[5]);
+  // per jenis pipa dipecah lagi per zona supaya daftarnya tidak menjadi satu deret panjang
+  const bag = (zn ? [['', L0]] : [...new Set(L0.map(f => f.properties.zona))].sort().map(z => ['Zona ' + z, L0.filter(f => f.properties.zona === z)])).map(([n, l]) => ({n, l, J: stJalur(l)}));
+  $('stJ').textContent = kel[1] + (ST.s ? ' · ' + sb.find(x => x[0] === ST.s)[1] : ''); $('stI').textContent = fmt(jum(L0, prLen), 1) + ' m · ' + fmt(L0.length) + ' ruas · ' + fmt(M0.length) + ' manhole · ' + fmt(jum(bag, b => b.J.length)) + ' jalur';
+  $('stT').innerHTML = (pj.length ? prBar('Pipa', jum(pj, prPipa), jum(pj, prLen), 'm', 'bs') : '') + (mj.length ? prBar('Manhole', jum(mj, prMh), mj.length, 'manhole', 'bs mh') : '') + (pj.length || mj.length ? '' : '<p class="sm">Item ini tidak ada di kelompok yang dipilih.</p>');
+  const w0 = new Map(); L0.forEach(f => w0.set(f.properties.layer, (w0.get(f.properties.layer) || 0) + prLen(f))); const c0 = pipaColor([...w0].sort((a, b) => b[1] - a[1])[0][0]);
+  $('stG').innerHTML = (pj.length ? '<span><i class="gb" style="border-color:' + c0 + '"></i>Pipa belum</span><span><i class="gb" style="border-color:' + c0 + ';background:' + c0 + '"></i>Pipa selesai</span>' : '') + (mj.length ? '<span><i class="gm"></i>Manhole belum</span><span><i class="gm ok"></i>Manhole selesai</span>' : '') + (zn && sb.length > 1 && !ST.s ? sb.map(([c, n]) => '<span><i class="sw" style="background:' + pipaColor(c) + '"></i>' + esc(n) + '</span>').join('') : '') + '<em>Klik ruas atau manhole untuk rincian' + (TAMU || !C.FOTO_URL ? '' : ' dan isi progress') + '</em>';
+  stLebar = $('stL').clientWidth; const W = stLebar - (stLebar > 760 ? 264 : 0) - 2; let no = 0;
+  $('stL').innerHTML = bag.map(b => (b.n ? '<h4 class="stz"><span>' + b.n + '</span><small>' + fmt(jum(b.l, prLen), 1) + ' m · ' + fmt(b.J.length) + ' jalur</small><b>' + stNilai(b.l).t + '</b></h4>' : '') + b.J.map(jl => {
+    const a = jl.r[0].properties.dari, z = jl.r[jl.r.length - 1].properties.ke, n = stNama(jl), v = stNilai(jl.r);
+    return '<article class="stj"><header><i>' + (++no) + '</i><div><b>' + esc(n || 'Jalur ' + a) + '</b><small>' + esc(a + ' → ' + z) + '</small><small>' + fmt(jl.L, 1) + ' m · ' + jl.r.length + ' ruas</small>' + (v.x ? '' : '<div class="stv">' + stMini(v) + '<strong>' + v.t + '</strong></div>') + '</div></header>' + stGambar(jl, W) + '</article>'; }).join('')).join('');
 }
 $('stIt').innerHTML = $('prIt').innerHTML; $('stIt').onchange = () => { prI = $('stIt').value; progPeta(); progRender(); };
 $('stS').onchange = () => { ST.s = $('stS').value; stRender(); };
