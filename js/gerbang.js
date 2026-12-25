@@ -189,7 +189,7 @@
     f.addEventListener('submit',async function(ev){ev.preventDefault();e.textContent='';f.classList.remove('no');
       if(!i.value){e.textContent='Isi kode akses dulu.';i.focus();return}
       bt.disabled=tm.disabled=true;var tk=setInterval(function(){bt.textContent=dl.p<1?'Mengunduh data '+Math.round(dl.p*100)+'%':'Memeriksa kode…'},120);bt.textContent=dl.p<1?'Mengunduh data…':'Memeriksa kode…';var msg='';
-      try{var pkg=await load('peta.enc.json');try{DATA=await decrypt(i.value,pkg)}catch(_){msg='Kode akses salah.'}}
+      try{var pkg=await load('peta.enc.json');try{DATA=await decrypt(i.value,pkg);DATA.kode=i.value/* dipakai app.js untuk mengirim foto & progress; hanya di memori */}catch(_){msg='Kode akses salah.'}}
       catch(x){msg=x&&x.message==='nofile'?'File data/peta.enc.json belum ada di repositori.':'Data gagal diunduh. Periksa koneksi lalu coba lagi.'}
       clearInterval(tk);bt.disabled=tm.disabled=false;bt.textContent='Buka';
       if(msg){e.textContent=msg;void f.offsetWidth;f.classList.add('no');i.value='';i.focus();return}

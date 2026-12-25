@@ -11,9 +11,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="WEBGIS CWIS-05"><meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
-<link rel="stylesheet" href="css/style.css?v=20261225zf">
+<link rel="stylesheet" href="css/style.css?v=20261225zh">
 <script>try{if(localStorage.getItem('c05_tema')==='terang')document.documentElement.dataset.tema='terang'}catch(e){}</script>
-<script src="js/gerbang.js?v=20261225zf"></script>
+<script src="js/gerbang.js?v=20261225zh"></script>
 </head>
 <body>
 <header id="hd">
@@ -151,10 +151,8 @@
         <label class="f" id="fTglL">Tanggal foto<input id="fTgl" type="date"></label>
       </div>
       <label class="f">Keterangan<textarea id="fKet" rows="2" maxlength="300" placeholder="mis. Galian pipa MH-3473 ke MH-3472, kedalaman 1,2 m, panjang 12 m"></textarea></label>
-      <div class="g2">
-        <label class="f">Nama kontributor<input id="fNama" maxlength="60" autocomplete="name"></label>
-        <label class="f">Kode unggah<input id="fPin" type="password" maxlength="30" autocomplete="off"></label>
-      </div>
+      <label class="f">Nama kontributor (wajib)<input id="fNama" maxlength="60" autocomplete="name" required></label>
+      <p class="sm" id="fDv"></p>
     </div>
     <p class="msg" id="fMsg" role="alert"></p>
     <div class="cft"><button class="btn" id="fBatal" type="button">Batal</button><button class="btn pri" id="fKirim" type="button">Unggah</button></div>
@@ -179,10 +177,8 @@
       <div class="sg" id="prSt" role="group" aria-label="Status pekerjaan"><button type="button" data-prs="0">Belum</button><button type="button" data-prs="s" id="prSeb">Sebagian</button><button type="button" data-prs="1">Selesai</button></div>
       <label class="f" id="prML">Total panjang yang sudah selesai (m)<input id="prM" type="text" inputmode="decimal" maxlength="7" autocomplete="off"></label>
       <label class="f">Tanggal pekerjaan<input id="prTgl" type="date"></label>
-      <div class="g2">
-        <label class="f">Nama pengisi<input id="prNama" maxlength="60" autocomplete="name"></label>
-        <label class="f">Kode unggah<input id="prPin" type="password" maxlength="30" autocomplete="off"></label>
-      </div>
+      <label class="f">Nama kontributor (wajib)<input id="prNama" maxlength="60" autocomplete="name" required></label>
+      <div class="loc" id="prLoc"><b>Lokasi Anda saat mengisi</b><p class="sm" id="prLs" role="status"></p><p class="sm" id="prDv"></p></div>
     </div>
     <p class="msg" id="prMsg" role="alert"></p>
     <div class="cft"><button class="btn" id="prBatal" type="button">Batal</button><button class="btn pri" id="prOk" type="button">Simpan</button></div>
@@ -260,8 +256,8 @@
 <div id="toast" role="status" aria-live="polite"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
-<script src="js/config.js?v=20261225zf"></script>
-<script src="js/wilayah.js?v=20261225zf"></script>
-<script src="js/app.js?v=20261225zf"></script>
+<script src="js/config.js?v=20261225zh"></script>
+<script src="js/wilayah.js?v=20261225zh"></script>
+<script src="js/app.js?v=20261225zh"></script>
 </body>
 </html>
