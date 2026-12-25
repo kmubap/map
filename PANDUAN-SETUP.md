@@ -63,6 +63,12 @@ Untuk memperbarui data/peta: ganti file di repository (Add file → Upload files
 
 Data `data/peta.enc.json` dibuat dari *Titik SR Rencana & Realisasi.kmz* (30 Nov 2026). Bila gambar kerja berubah, kirim KMZ terbaru ke Claude untuk dikonversi ulang, atau ekspor dari QGIS ke GeoJSON (WGS84 / EPSG:4326) dengan nama file yang sama. Perbarui juga tanggal di `data/meta.json`.
 
+## Urutan memperbarui (artefak MAP dulu, lalu GitHub)
+
+1. Ubah sumber di folder ini, lalu uji.
+2. `python3 tools/artefak.py ../artefak` membuat versi artefak; perbarui artefak **MAP** di Claude dengan isinya.
+3. Setelah artefak MAP diperbarui, commit dan push ke GitHub.
+
 ## Catatan keamanan
 
 - Web dibuka dengan kode akses, atau **Masuk Tanpa Kode** untuk melihat saja (tanpa unggah dan tanpa download). Karena ada mode tanpa kode, peta, foto, dan nama kontributor dapat dilihat siapa saja yang punya alamat web. Jangan unggah file `.geojson` asli ke sini. Data survei SR (termasuk data pribadi warga) **tidak** dimuat ke web sama sekali — yang tampil hanya titik SR rencana dari gambar kerja.
