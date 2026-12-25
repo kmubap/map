@@ -876,3 +876,69 @@ button.psx{cursor:pointer;transition:background-color .15s,transform .15s}button
 @media (max-width:1199px){.upd{display:none}}
 @media (max-width:820px),(max-height:500px){#bPresent .tx{display:none}}
 @media (max-width:420px){body:has(#bPasang:not([hidden])) .brand h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}}
+
+/* ================= Gerak & transisi (js/gerak.js) =================
+   Memakai properti translate/scale/rotate tersendiri supaya tidak menimpa transform yang dipakai untuk tata letak. */
+@keyframes grTurun{from{opacity:0;translate:0 -100%}}
+@keyframes grNaik{from{opacity:0;translate:0 26px}}
+@keyframes grKiri{from{opacity:0;translate:26px 0}}
+@keyframes grTombol{from{opacity:0;scale:.6}}
+@keyframes grBuka{from{opacity:0;scale:.86}}
+@keyframes grDenyut{from{opacity:.95;scale:.35}to{opacity:0;scale:1}}
+@keyframes grJalan{to{stroke-dashoffset:-20}}
+@keyframes grPudar{from{opacity:0}}
+/* pembukaan */
+.gr-tiba #hd{animation:grTurun .6s cubic-bezier(.16,1,.3,1) both}
+.gr-tiba #dbar,.gr-tiba .zsel{animation:grTurun .6s cubic-bezier(.16,1,.3,1) .25s both}
+.gr-tiba .leaflet-control{animation:grKiri .55s cubic-bezier(.16,1,.3,1) .35s both}
+.gr-tiba .leaflet-control+.leaflet-control{animation-delay:.43s}
+.fab .btn,.fab .bul,.keweb{animation:grTombol .38s cubic-bezier(.3,1.5,.5,1) backwards}
+.gr-tiba .fab .btn,.gr-tiba .fab .bul,.gr-tiba .keweb{animation-delay:.5s}
+#msr{animation:grNaik .35s cubic-bezier(.16,1,.3,1)}
+/* peta */
+.gr-air{position:absolute;left:0;top:0;pointer-events:none}
+.gr-jalan{stroke-dasharray:6 14;animation:grJalan .7s linear infinite}
+.gr-cincin i{position:absolute;left:-30px;top:-30px;width:60px;height:60px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1px rgb(0 0 0 / .25),inset 0 0 0 1px rgb(0 0 0 / .25);animation:grDenyut 1.8s cubic-bezier(.2,.6,.4,1) infinite}
+.gr-cincin i+i{animation-delay:.9s;opacity:0}
+.gr-cincin.biru i{border:0;background:#3c83d6;box-shadow:none}
+.leaflet-popup-content-wrapper{transform-origin:50% 100%;animation:grBuka .34s cubic-bezier(.3,1.35,.5,1) backwards}
+.leaflet-popup-tip-container{animation:grPudar .2s .08s backwards}
+.leaflet-tooltip{transition:opacity .15s}
+.fmk{transition:scale .2s cubic-bezier(.3,1.5,.5,1),translate .2s}
+/* latar pilihan aktif: dipindah ke ::before supaya bisa meluncur */
+.sg,.bmg{isolation:isolate}
+.sg button,.bmg .bmb{position:relative;transition:color .2s,background-color .2s}
+.bmg .bmb{overflow:visible}
+.sg button[aria-pressed=true],.bmg .bmb[aria-pressed=true]{background:transparent;box-shadow:none}
+.sg button[aria-pressed=true]::before,.bmg .bmb[aria-pressed=true]::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:inherit;background:var(--thumb);box-shadow:0 1px 3px rgb(0 0 0 / .12);transform-origin:0 0}
+/* tekan & sorot */
+.zb,.prz,.act,.tk,.stt,.gt,.ly,#cariL button{transition:background-color .18s,border-color .18s,box-shadow .18s,color .18s,scale .18s cubic-bezier(.3,1.4,.5,1),translate .18s}
+:is(.zb,.prz,.act,.tk,.stt,.gt,.sg button,.lc a,.leaflet-bar a):active{scale:.97}
+.hdr .btn .s,.bul .s,.lc a .s,.sec .hic{transition:scale .22s cubic-bezier(.3,1.6,.5,1),translate .22s,rotate .3s}
+.sec,.kpi div{transition:translate .22s,box-shadow .22s,background-color .2s}
+@media (hover:hover){
+  .hdr .btn:hover .s,.lc a:hover .s,.leaflet-popup .btn:hover .s{scale:1.14}
+  #bTema:hover .s{rotate:35deg}
+  #bUnggah:hover .s{translate:0 -3px}
+  #bFoto:hover .s{scale:1.1}
+  .sec:hover .hic{scale:1.08;rotate:-5deg}
+  .kpi div:hover{translate:0 -2px;background:var(--inner-h)}
+  .prz:hover,.stt:hover{translate:0 -2px;box-shadow:0 6px 16px -8px rgb(0 0 0 / .45)}
+  .prz[aria-pressed=true]:hover{box-shadow:inset 0 0 0 1.5px var(--pri),0 6px 16px -8px rgb(0 0 0 / .45)}
+  .stt[aria-pressed=true]:hover{box-shadow:inset 0 0 0 1px var(--pri),0 6px 16px -8px rgb(0 0 0 / .45)}
+  .act:hover,.tk:hover,#cariL button:hover{translate:3px 0}
+  .leaflet-marker-icon:hover .fmk{scale:1.16;translate:0 -3px}
+  #lbP:hover .s,#pvP:hover .s,#stX:hover .s{translate:-3px 0}
+  #lbN:hover .s,#pvM:hover .s{translate:3px 0}
+}
+/* dialog dan strip map memudar saat dibuka maupun ditutup */
+@supports (transition-behavior:allow-discrete){
+  .ov,#strip{transition:opacity .2s ease,display .2s allow-discrete}
+  .ov[hidden],#strip[hidden]{opacity:0;pointer-events:none}
+  .ov .cd{transition:scale .2s ease,translate .2s ease}
+  .ov[hidden] .cd{scale:.96;translate:0 8px}
+  @starting-style{.ov:not([hidden]),#strip:not([hidden]){opacity:0}}
+}
+/* pergantian tema */
+::view-transition-old(root),::view-transition-new(root){animation:none;mix-blend-mode:normal}
+@media (prefers-reduced-motion:reduce){.gr-jalan,.gr-cincin{display:none}.fmk,.zb,.prz,.act,.tk,.stt,.gt,.sg button,.sec,.kpi div{scale:none!important;translate:none!important}}

@@ -63,7 +63,8 @@ let bmReady = false;
 let bmNow = BM[LS('bm')] ? LS('bm') : (BM[C.BASEMAP] ? C.BASEMAP : 'esri');
 function bmSet(k) {
   if (!BM[k]) return;
-  const old = BM[bmNow]; if (old && old.g) map.removeLayer(old.g);
+  /* Peta lama baru dilepas setelah gambar peta baru sempat termuat, supaya tidak berkedip kosong. */
+  const old = BM[bmNow]; if (old && old.g && old.k !== k) { if (bmReady) setTimeout(() => { if (bmNow !== old.k) map.removeLayer(old.g); }, 700); else map.removeLayer(old.g); }
   bmNow = k; const b = BM[k]; if (!b.g) b.g = L.layerGroup(b.mk()); b.g.addTo(map); LS('bm', k);
   document.querySelectorAll('[data-b]').forEach(x => x.setAttribute('aria-pressed', String(x.dataset.b === k)));
   if (bmReady) { restylePipa(); progPeta(); progRender(); legend(); }
@@ -145,7 +146,7 @@ const getJSON = name => window.DATA_INLINE && window.DATA_INLINE[name] ? Promise
   const jn = (...k) => ({type: 'FeatureCollection', features: p.features.filter(f => k.includes(f.properties.jenis || 'pipa'))});
   PIPA = jn('pipa'); GARIS = {arah: jn('aliran', 'detail'), batas: jn('batas')}; MH = m; SR = s;
   buildMh(); buildPipa(); buildSr(); buildLayers(); zonaBangun(); legend(); ringkas(); progRender(); fillLists(); bmReady = true; window.__petaSiap = true;
-  pasLayar(); if (!/^#isi=/.test(location.hash)) tiba.then(() => pasLayar());
+  pasLayar(); if (!/^#isi=/.test(location.hash)) tiba.then(() => { pasLayar(); setTimeout(() => { if (!zona) GR.alir(zPipa()); }, 500); });
   if (C.FOTO_URL) { loadFoto(); loadProg(); } else { $('bFoto').title = 'Fitur foto belum aktif (FOTO_URL kosong di js/config.js)'; }
   if (location.hash === '#unggah') openUp();
   /* Tautan dari artefak MAP: #isi=P0300 langsung membuka titiknya */
@@ -167,7 +168,7 @@ function zonaSet(z, geser) {
   titikAtas(); restylePipa(); ringkas(); progRender(); legend(); renderFoto(); zonaUi();
   if (geser === false) return;
   if (!zona) { pulang(); return; }
-  const b = L.latLngBounds([]); zPipa().forEach(f => f.geometry.coordinates.forEach(c => b.extend([c[1], c[0]]))); if (b.isValid()) map.fitBounds(b, {padding: [36, 36], maxZoom: 18});
+  const b = L.latLngBounds([]); zPipa().forEach(f => f.geometry.coordinates.forEach(c => b.extend([c[1], c[0]]))); if (b.isValid()) GR.muat(b, {padding: [36, 36], maxZoom: 18}, () => GR.alir(zPipa()));
 }
 function zonaUi() {
   document.querySelectorAll('[data-z]').forEach(b => b.setAttribute('aria-pressed', String(+b.dataset.z === zona)));
@@ -604,7 +605,7 @@ const sdTutup = () => { $('std').hidden = true; };
 $('stL').onclick = e => {
   const g = e.target.closest('[data-sid]'), o = g && byId.get(g.dataset.sid.toLowerCase()); if (!o) return;
   $('sdB').innerHTML = popTitik(o); const j = $('sdB').querySelector('h4'); $('sdH').textContent = j.textContent; j.remove();
-  const b = document.createElement('button'); b.type = 'button'; b.className = 'btn sm'; b.textContent = 'Lihat di peta'; b.onclick = () => { sdTutup(); stSet(false); showLayerOf(o); map.setView(o.ll, 19); setTimeout(() => o.layer.openPopup(), 300); };
+  const b = document.createElement('button'); b.type = 'button'; b.className = 'btn sm'; b.textContent = 'Lihat di peta'; b.onclick = () => { sdTutup(); stSet(false); showLayerOf(o); map.invalidateSize({pan: false}); GR.terbang(o.ll, 19, () => o.layer.openPopup()); };
   $('sdB').lastElementChild.append(b); popPasang($('sdB'), sdTutup); $('std').hidden = false; $('sdB').scrollTop = 0;
 };
 /* Keyboard: tiap jalur satu perhentian Tab; panah berpindah antar ruas dan manhole, Enter membuka rinciannya. */
@@ -620,7 +621,7 @@ document.addEventListener('keydown', e => { if (e.key !== 'Escape' || !stBuka())
 const nomor = t => (/(\d+)$/.exec(t) || [])[1], cariTutup = () => { $('cariL').hidden = true; $('cariL').innerHTML = ''; };
 function cariKe(o) {
   cariTutup(); if (mob()) { $('cari').blur(); panelSet(false); } // di HP panel menutupi peta
-  showLayerOf(o); map.setView(o.ll, 19); if (o.layer) setTimeout(() => { o.layer.openPopup(); popFokus(); }, 300);
+  showLayerOf(o); GR.terbang(o.ll, 19, () => { if (o.layer) { o.layer.openPopup(); popFokus(); } });
 }
 $('cari').addEventListener('keydown', e => {
   if (e.key === 'Escape') { cariTutup(); return; }
@@ -645,23 +646,24 @@ const Ctl = L.Control.extend({onAdd() {
 }});
 map.addControl(new Ctl({position: 'topright'}));
 const gpsTanda = on => { $('cGps').classList.toggle('on', on); $('cGps').setAttribute('aria-pressed', String(on)); };
-let me = null, meAcc = null, gpsOn = false, first = false;
+let me = null, meAcc = null, meD = null /* denyut */, gpsOn = false, first = false;
 $('cGps').onclick = () => {
-  if (gpsOn) { map.stopLocate(); [me, meAcc].forEach(x => x && map.removeLayer(x)); me = meAcc = null; gpsOn = false; gpsTanda(false); return; }
+  if (gpsOn) { map.stopLocate(); [me, meAcc, meD].forEach(x => x && map.removeLayer(x)); me = meAcc = meD = null; gpsOn = false; gpsTanda(false); return; }
   if (!navigator.geolocation) { toast('Perangkat ini tidak mendukung GPS'); return; }
   gpsOn = first = true; gpsTanda(true); toast('Mencari lokasi…');
   map.locate({watch: true, enableHighAccuracy: true, setView: false, maximumAge: 5000});
 };
 map.on('locationfound', e => {
   if (!me) { meAcc = L.circle(e.latlng, {radius: e.accuracy, color: '#3c83d6', weight: 1, fillOpacity: .12, interactive: false}).addTo(map); me = L.circleMarker(e.latlng, {radius: 8, color: '#fff', weight: 3, fillColor: '#3c83d6', fillOpacity: 1, interactive: false}).addTo(map); }
-  else { me.setLatLng(e.latlng); meAcc.setLatLng(e.latlng).setRadius(e.accuracy); }
+  if (!meD) meD = L.marker(e.latlng, {pane: 'pSorot', interactive: false, keyboard: false, icon: L.divIcon({className: 'gr-cincin biru', html: '<i></i>', iconSize: [0, 0]})}).addTo(map);
+  else { meD.setLatLng(e.latlng); me.setLatLng(e.latlng); meAcc.setLatLng(e.latlng).setRadius(e.accuracy); }
   if (first) { first = false; map.flyTo(e.latlng, Math.max(map.getZoom(), 18)); toast('Akurasi sekitar ' + Math.round(e.accuracy) + ' m'); }
 });
 map.on('locationerror', e => { gpsOn = false; gpsTanda(false); map.stopLocate(); toast(e.code === 1 ? 'Izin lokasi ditolak. Aktifkan izin lokasi untuk situs ini.' : 'Lokasi belum didapat. Pastikan GPS aktif dan coba di tempat terbuka.'); });
 /* Tampilan awal memuat seluruh jaringan pipa di ukuran layar apa pun, dengan ruang untuk tombol di tepi peta. */
 function pasLayar(gerak) {
   const b = L.latLngBounds([]); PIPA && PIPA.features.forEach(f => f.geometry.coordinates.forEach(c => b.extend([c[1], c[0]]))); if (!b.isValid()) { map.setView(C.PUSAT, C.ZOOM); return; }
-  const m = map.getSize(), tegak = m.x < 600; map.fitBounds(b, {paddingTopLeft: tegak ? [16, 112] : [28, m.y < 420 ? 56 : 68], paddingBottomRight: tegak ? [16, 120] : [m.y < 420 ? 84 : 62, m.y < 420 ? 24 : 40], animate: gerak === true});
+  const m = map.getSize(), tegak = m.x < 600; GR.muat(b, {paddingTopLeft: tegak ? [16, 112] : [28, m.y < 420 ? 56 : 68], paddingBottomRight: tegak ? [16, 120] : [m.y < 420 ? 84 : 62, m.y < 420 ? 24 : 40], animate: gerak === true});
 }
 function pulang() { pasLayar(true); }
 $('cHome').onclick = pulang;
@@ -703,6 +705,9 @@ function geser(el, siapa) {
 $('bLipat').onclick = () => panelSet(!panelBuka()); geser(side, 'panel'); geser($('bLipat'), 'gagang');
 panelSet(!mob(), true);
 $('bTema').onclick = () => { const terang = document.documentElement.dataset.tema !== 'terang'; if (terang) document.documentElement.dataset.tema = 'terang'; else delete document.documentElement.dataset.tema; LS('tema', terang ? 'terang' : 'gelap'); };
+
+/* ---------- Gerak & transisi (js/gerak.js) ---------- */
+const GR = window.GERAK({L, $, map, G, byId, tiba, terang: () => pipaColor('#ffffff') !== '#ffffff', tenang: () => matchMedia('(prefers-reduced-motion:reduce)').matches});
 
 /* ================= FOTO ================= */
 let fDate = ymd(new Date()), fDays = 7;
