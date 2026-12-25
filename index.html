@@ -11,9 +11,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="WEBGIS CWIS-05"><meta name="apple-mobile-web-app-status-bar-style" content="black">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&display=swap">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css">
-<link rel="stylesheet" href="css/style.css?v=20261225x">
+<link rel="stylesheet" href="css/style.css?v=20261225y">
 <script>try{if(localStorage.getItem('c05_tema')==='terang')document.documentElement.dataset.tema='terang'}catch(e){}</script>
-<script src="js/gerbang.js?v=20261225x"></script>
+<script src="js/gerbang.js?v=20261225y"></script>
 </head>
 <body>
 <header id="hd">
@@ -44,6 +44,14 @@
     <div class="sec">
       <h2><span class="hic"><svg class="s" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20V10M10 20V4M16 20v-7M21 20H3"/></svg></span>Ringkasan jaringan <small class="m" id="zRing"></small></h2>
       <div class="kpi"><div><b id="kPipa">–</b><span>Panjang pipa</span></div><div><b id="kRuas">–</b><span>Ruas pipa</span></div><div><b id="kMh">–</b><span>Manhole</span></div></div>
+    </div>
+
+    <div class="sec" id="prSec">
+      <h2><span class="hic"><svg class="s" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.500l5 5L20 6.500"/></svg></span>Progress terpasang <small class="m" id="prRing"></small></h2>
+      <div id="prTot"></div>
+      <div class="sg" id="prG" role="group" aria-label="Rincian progress"><button type="button" data-prg="zona" aria-pressed="true">Per zona</button><button type="button" data-prg="jenis" aria-pressed="false">Per jenis pipa</button></div>
+      <div id="prList"></div>
+      <p class="sm" id="prInfo"></p>
     </div>
 
     <div class="sec">
@@ -132,6 +140,25 @@
   </div>
 </div>
 
+<!-- Isi progress ruas pipa / manhole -->
+<div class="ov" id="prm" hidden>
+  <div class="cd prm" role="dialog" aria-modal="true" aria-labelledby="prH">
+    <div class="chd"><h3 id="prH"></h3><button class="btn ic tutup" id="prX" type="button" aria-label="Tutup" title="Tutup"><svg class="s" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg></button></div>
+    <div class="cbd">
+      <p class="sm" id="prKet"></p>
+      <div class="sg" id="prSt" role="group" aria-label="Status pemasangan"><button type="button" data-prs="0">Belum terpasang</button><button type="button" data-prs="s" id="prSeb">Sebagian</button><button type="button" data-prs="1">Terpasang</button></div>
+      <label class="f" id="prML">Total panjang yang sudah terpasang (m)<input id="prM" type="text" inputmode="decimal" maxlength="7" autocomplete="off"></label>
+      <label class="f">Tanggal pekerjaan<input id="prTgl" type="date"></label>
+      <div class="g2">
+        <label class="f">Nama pengisi<input id="prNama" maxlength="60" autocomplete="name"></label>
+        <label class="f">Kode unggah<input id="prPin" type="password" maxlength="30" autocomplete="off"></label>
+      </div>
+    </div>
+    <p class="msg" id="prMsg" role="alert"></p>
+    <div class="cft"><button class="btn" id="prBatal" type="button">Batal</button><button class="btn pri" id="prOk" type="button">Simpan</button></div>
+  </div>
+</div>
+
 <!-- Pratinjau foto sebelum diunggah -->
 <div class="ov dark" id="pv" hidden>
   <div class="lbw" role="dialog" aria-modal="true" aria-label="Pratinjau foto">
@@ -203,8 +230,8 @@
 <div id="toast" role="status" aria-live="polite"></div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js"></script>
-<script src="js/config.js?v=20261225x"></script>
-<script src="js/wilayah.js?v=20261225x"></script>
-<script src="js/app.js?v=20261225x"></script>
+<script src="js/config.js?v=20261225y"></script>
+<script src="js/wilayah.js?v=20261225y"></script>
+<script src="js/app.js?v=20261225y"></script>
 </body>
 </html>

@@ -35,6 +35,13 @@ Isi folder:
 
 > Setiap kali `Code.gs` diubah, lakukan **Terapkan → Kelola deployment → Edit → Versi baru → Terapkan** agar URL yang sama memakai kode terbaru.
 
+### Progress terpasang
+
+- Klik pipa atau manhole di peta → **Isi progress** → pilih status, tanggal, nama, dan kode unggah → **Simpan**.
+- Setiap pengisian menambah satu baris di sheet **Progress** pada spreadsheet log foto. Yang berlaku adalah baris paling bawah untuk tiap ID, jadi koreksi cukup dengan mengisi ulang.
+- Persentase dihitung dari panjang ruas di peta (KMZ), bukan dari volume BOQ.
+- Artefak MAP memakai salinan data saat artefak terakhir diperbarui.
+
 ## Langkah 2 — Isi pengaturan web
 
 URL server foto dari langkah 1.5 tersimpan terenkripsi di `data/peta.enc.json`. Bila URL berubah, kunci ulang datanya dengan `tools/enkripsi.mjs` atau minta Claude memperbaruinya.
