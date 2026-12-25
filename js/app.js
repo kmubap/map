@@ -939,7 +939,8 @@ function wmLokasi(q, gps, {jalan, wil}) {
   return {jalan, wil, titik: t};
 }
 /* Watermark: pita yang DITEMPEL di bawah foto (kanvas dipanjangkan), jadi tidak ada bagian foto yang tertutup.
-   Empat kelompok (lokasi, pekerjaan, waktu, kontributor): satu baris empat kolom di foto landscape, 2 x 2 di foto portrait. Tiap kelompok berisi
+   Empat kelompok (lokasi, pekerjaan, waktu, kontributor): selalu satu baris empat kolom, dengan kedua logo berdampingan di kiri. Di foto
+   portrait rancangannya lebih sempit supaya huruf tetap cukup besar. Tiap kelompok berisi
    label kecil, isi utama tebal, lalu rincian. Keterangan panjang pindah ke baris sendiri selebar pita. Teks TIDAK PERNAH dipotong: yang tidak muat
    turun ke baris berikutnya dan tinggi pita mengikuti isinya. Ukuran memakai satuan rancangan. */
 const WM_IK = {
@@ -950,9 +951,9 @@ const WM_IK = {
   ket: 'M4 4h16v2.600H4zM4 10.700h16v2.600H4zM4 17.400h10V20H4z'
 };
 function wmGambar(foto, wm) {
-  const tegak = foto.height > foto.width, W = tegak ? 1460 : 1960, LG = tegak ? 196 : 304, GR = 6, k = foto.width / W;
+  const tegak = foto.height > foto.width, W = tegak ? 1640 : 1960, LG = tegak ? 252 : 304, GR = 6, k = foto.width / W;
   const F = 'Geist,Arial,"Helvetica Neue",Roboto,sans-serif', KN = '#ffd200', PT = '#fff', RD = '#ccd7f0', c = document.createElement('canvas'), g = c.getContext('2d');
-  const fnt = (px, b) => b + ' ' + px + 'px ' + F, TEPI = tegak ? 34 : 38, SELA = tegak ? 56 : 52, PAD = 23, LBL = 17, UT = 27, RC = 21, X0 = LG + GR + TEPI, LB = W - TEPI - X0;
+  const fnt = (px, b) => b + ' ' + px + 'px ' + F, TEPI = tegak ? 28 : 38, SELA = tegak ? 42 : 52, PAD = 23, LBL = 17, UT = 27, RC = 21, X0 = LG + GR + TEPI, LB = W - TEPI - X0;
   /* Memecah teks menurut lebar. Bila hanya lewat sedikit, huruf dikecilkan paling banyak 10% supaya tetap satu baris. */
   const pecah = ([t, px, b, warna], maxW) => {
     t = String(t || '').trim(); if (!t) return [];
@@ -970,18 +971,17 @@ function wmGambar(foto, wm) {
   const arah = (v, p, n) => Math.abs(v).toFixed(6) + '° ' + (v < 0 ? n : p);
   const utuh = x => String(x || '').replace(/ /g, '\u00a0'), wil = String(wm.wil || '').split(', ').map(utuh).join(', '), titik = utuh(wm.titik).replace(/\u00a0–\u00a0/, '\u00a0– ');
   // lebar kolom (jumlahnya = LB dikurangi sela)
-  const L2 = LB - SELA, L4 = LB - SELA * 3, KL = tegak ? [Math.round(L2 * .6), Math.round(L2 * .4)] : [.31, .3, .19, .2].map(x => Math.round(L4 * x));
-  const lw = tegak ? {lok: KL[0], wkt: KL[1], krj: KL[0], org: KL[1]} : {lok: KL[0], krj: KL[1], wkt: KL[2], org: KL[3]};
+  const L4 = LB - SELA * 3, [wLok, wKrj, wWkt, wOrg] = (tegak ? [.325, .265, .21, .2] : [.31, .3, .19, .2]).map(x => Math.round(L4 * x));
   const sel = (id, judul, isi, w) => ({id, judul, w, baris: isi.flatMap(x => pecah(x, w))});
   const S = {
-    lok: sel('lok', 'Lokasi', [[wm.jalan || wil, UT, 700, PT], ...(wm.jalan ? [[wil, RC, 500, RD]] : []), ...(wm.gps ? [[utuh(arah(wm.gps.lat, 'N', 'S') + ', ' + arah(wm.gps.lng, 'E', 'W')) + (wm.gps.acc ? ' (±' + utuh(wm.gps.acc + ' m)') : ''), RC, 500, RD]] : [['Koordinat tidak tersedia', RC, 500, RD]]), [titik, RC, 600, PT]], lw.lok),
-    wkt: sel('wkt', 'Waktu', [[tl({day: 'numeric', month: 'long', year: 'numeric'}), UT, 700, PT], [tl({weekday: 'long'}) + ', ' + jam + ' WIB', RC, 500, RD]], lw.wkt),
-    krj: sel('krj', 'Pekerjaan', [[wm.jenis || '-', UT, 700, PT], [wm.ket, RC, 500, RD]], lw.krj),
-    org: sel('org', 'Kontributor', [[wm.nama || '-', UT, 700, PT], [wm.alat, RC, 500, RD]], lw.org)
+    lok: sel('lok', 'Lokasi', [[wm.jalan || wil, UT, 700, PT], ...(wm.jalan ? [[wil, RC, 500, RD]] : []), ...(wm.gps ? [[utuh(arah(wm.gps.lat, 'N', 'S') + ', ' + arah(wm.gps.lng, 'E', 'W')) + (wm.gps.acc ? ' (±' + utuh(wm.gps.acc + ' m)') : ''), RC, 500, RD]] : [['Koordinat tidak tersedia', RC, 500, RD]]), [titik, RC, 600, PT]], wLok),
+    wkt: sel('wkt', 'Waktu', [[tl({day: 'numeric', month: 'long', year: 'numeric'}), UT, 700, PT], [tl({weekday: 'long'}) + ', ' + jam + ' WIB', RC, 500, RD]], wWkt),
+    krj: sel('krj', 'Pekerjaan', [[wm.jenis || '-', UT, 700, PT], [wm.ket, RC, 500, RD]], wKrj),
+    org: sel('org', 'Kontributor', [[wm.nama || '-', UT, 700, PT], [wm.alat, RC, 500, RD]], wOrg)
   };
-  const grup = tegak ? [[S.lok, S.wkt], [S.krj, S.org]] : [[S.lok, S.krj, S.wkt, S.org]];
-  // keterangan yang butuh lebih dari 2 baris di kolomnya dipindah ke baris selebar pita
-  if (S.krj.baris.filter(o => o.warna === RD).length > 2) { S.krj.baris = S.krj.baris.filter(o => o.warna !== RD); S.ket = sel('ket', 'Keterangan', [[wm.ket, RC, 500, RD]], LB); grup.push([S.ket]); }
+  const grup = [[S.lok, S.krj, S.wkt, S.org]];
+  // keterangan yang butuh lebih dari 2 baris (portrait: 3) di kolomnya dipindah ke baris selebar pita
+  if (S.krj.baris.filter(o => o.warna === RD).length > (tegak ? 3 : 2)) { S.krj.baris = S.krj.baris.filter(o => o.warna !== RD); S.ket = sel('ket', 'Keterangan', [[wm.ket, RC, 500, RD]], LB); grup.push([S.ket]); }
   const tb = o => Math.round(o.px * (o.px > 24 ? 1.22 : 1.36)), JL = LBL + 13, tSel = s => JL + s.baris.reduce((a, o) => a + tb(o), 0) + 5, tGr = grup.map(b => Math.max(...b.map(tSel)));
   const H = PAD * 2 + tGr.reduce((a, b) => a + b, 0) + (grup.length - 1) * 31, Hp = Math.round(H * k);
   c.width = foto.width; c.height = foto.height + Hp;            // mengubah ukuran mengosongkan kanvas, jadi foto digambar sesudahnya
@@ -990,11 +990,10 @@ function wmGambar(foto, wm) {
   g.fillStyle = '#001f6b'; g.fillRect(0, 0, W, H);
   // blok logo
   g.fillStyle = '#fff'; g.fillRect(0, 0, LG, H); g.fillStyle = KN; g.fillRect(LG, 0, GR, H);
-  // logo: berdampingan di foto landscape, bersusun di foto portrait, jadi keduanya mengisi bloknya
   if (WM_LOGO.naturalWidth) {
     const hs = WM_LOGO.naturalHeight, gb = (sx, sw, x, y, h) => g.drawImage(WM_LOGO, sx, 0, sw, hs, x, y, sw * h / hs, h);
-    if (tegak) { const sl = 20, h = Math.min(124, (H - 2 * PAD - sl) / 2), y0 = (H - 2 * h - sl) / 2; WM_LG.forEach(([sx, sw], i) => gb(sx, sw, (LG - sw * h / hs) / 2, y0 + i * (h + sl), h)); }
-    else { const sl = 22, h = (LG - 56 - sl) * hs / (WM_LG[0][1] + WM_LG[1][1]); let x = 28; WM_LG.forEach(([sx, sw]) => { gb(sx, sw, x, (H - h) / 2, h); x += sw * h / hs + sl; }); }
+    const tp = tegak ? 22 : 28, sl = tegak ? 18 : 22, h = (LG - 2 * tp - sl) * hs / (WM_LG[0][1] + WM_LG[1][1]); let x = tp;
+    WM_LG.forEach(([sx, sw]) => { gb(sx, sw, x, (H - h) / 2, h); x += sw * h / hs + sl; });
   }
   let y = PAD;
   grup.forEach((b, i) => {
